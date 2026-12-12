@@ -1,0 +1,29 @@
+.github/workflows/publish.yml
+  s_e8a5ca0dafa251::t_51b61b986dd9f6 18,20
+CHANGELOG.md
+  s_e8a5ca0dafa251::t_51b61b986dd9f6 5-15
+package.json
+  s_e8a5ca0dafa251::t_51b61b986dd9f6 3
+README.md
+  s_e8a5ca0dafa251::t_51b61b986dd9f6 198,327
+server.json
+  s_e8a5ca0dafa251::t_51b61b986dd9f6 9,14
+package-lock.json
+  s_e8a5ca0dafa251::t_0152090ba3b777 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab2fca0d6ca9891441f69836564e50cc7020a3ed",
+  "prompts": {},
+  "sessions": {
+    "s_e8a5ca0dafa251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a26aac-a3c9-7693-8aea-2e212a47f35d",
+        "model": "unknown"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
