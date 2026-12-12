@@ -78,7 +78,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@types/node": "^26.6.12",
+    "@types/node20": "npm:@types/node@^20.19.43",
     "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
