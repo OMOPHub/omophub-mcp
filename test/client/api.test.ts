@@ -321,33 +321,33 @@ describe.each(['GET', 'POST'] as const)('%s quota handling', (method) => {
   const run = (client: OmopHubClient) =>
     method === 'GET' ? client.request('/example') : client.post('/example', {});
 
-  it.each([
-    undefined,
-    { retryable: false, resets_at: '2027-01-01T00:00:00.000Z' },
-  ])('stops immediately on a monthly quota and preserves available reset information', async (details) => {
-    const usage = { current: 12, limit: 12 };
-    const fetch = vi.fn().mockResolvedValue(
-      Response.json(
-        {
-          error: { code: 'monthly_limit_exceeded', message: 'Quota reached', details },
-          usage,
-        },
-        { status: 429 },
-      ),
-    );
-    vi.stubGlobal('fetch', fetch);
-    const client = new OmopHubClient('test', 'https://example.test');
-    const error = await run(client).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(OmopHubApiError);
-    const result = JSON.parse(formatErrorForMcp(error, 'search_concepts').json);
-    expect(result).toEqual({
-      error_code: 'MONTHLY_LIMIT_EXCEEDED',
-      retryable: false,
-      usage,
-      ...(details && { resets_at: details.resets_at }),
-    });
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
+  it.each([undefined, { retryable: false, resets_at: '2027-01-01T00:00:00.000Z' }])(
+    'stops immediately on a monthly quota and preserves available reset information',
+    async (details) => {
+      const usage = { current: 12, limit: 12 };
+      const fetch = vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            error: { code: 'monthly_limit_exceeded', message: 'Quota reached', details },
+            usage,
+          },
+          { status: 429 },
+        ),
+      );
+      vi.stubGlobal('fetch', fetch);
+      const client = new OmopHubClient('test', 'https://example.test');
+      const error = await run(client).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(OmopHubApiError);
+      const result = JSON.parse(formatErrorForMcp(error, 'search_concepts').json);
+      expect(result).toEqual({
+        error_code: 'MONTHLY_LIMIT_EXCEEDED',
+        retryable: false,
+        usage,
+        ...(details && { resets_at: details.resets_at }),
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('reports a long throttle delay without waiting or resending', async () => {
     const fetch = vi

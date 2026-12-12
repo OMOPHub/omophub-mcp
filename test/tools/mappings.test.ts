@@ -353,30 +353,33 @@ describe('map_concept', () => {
         code: 'monthly_limit_exceeded',
         resetsAt: '2026-12-01T00:00:00.000Z',
       }),
-    ])('withholds a target when the source succeeds and the mapping request fails', async (error) => {
-      const server = createMockServer();
-      const client = createMockClient();
-      client.request
-        .mockResolvedValueOnce({ success: true, data: mappingsResponse.data.source_concept })
-        .mockRejectedValueOnce(error);
-      registerMappingTools(server as never, client as never);
-      const result = await server.tools.get('map_concept')!(codeArgs);
-      expect(client.request).toHaveBeenCalledTimes(2);
-      expect(result.isError).toBe(true);
-      expect(result.structuredContent).toBeUndefined();
-      expect(result.content[0].text).toMatch(/^OMOPHub could not verify the mapping/);
-      expect(JSON.stringify(result.content)).not.toContain('123456');
-      const details = JSON.parse(result.content[1].text);
-      if (error.status === 429) {
-        expect(details).toEqual({
-          error_code: 'MONTHLY_LIMIT_EXCEEDED',
-          resets_at: error.info.resetsAt,
-          retryable: false,
-        });
-      } else {
-        expect(details).toEqual({ error_code: 'NOT_FOUND' });
-      }
-    });
+    ])(
+      'withholds a target when the source succeeds and the mapping request fails',
+      async (error) => {
+        const server = createMockServer();
+        const client = createMockClient();
+        client.request
+          .mockResolvedValueOnce({ success: true, data: mappingsResponse.data.source_concept })
+          .mockRejectedValueOnce(error);
+        registerMappingTools(server as never, client as never);
+        const result = await server.tools.get('map_concept')!(codeArgs);
+        expect(client.request).toHaveBeenCalledTimes(2);
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toBeUndefined();
+        expect(result.content[0].text).toMatch(/^OMOPHub could not verify the mapping/);
+        expect(JSON.stringify(result.content)).not.toContain('123456');
+        const details = JSON.parse(result.content[1].text);
+        if (error.status === 429) {
+          expect(details).toEqual({
+            error_code: 'MONTHLY_LIMIT_EXCEEDED',
+            resets_at: error.info.resetsAt,
+            retryable: false,
+          });
+        } else {
+          expect(details).toEqual({ error_code: 'NOT_FOUND' });
+        }
+      },
+    );
 
     it('returns error content on failure', async () => {
       const server = createMockServer();

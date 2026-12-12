@@ -230,31 +230,30 @@ describe('HTTP Transport', () => {
     expect(body.error.code).toBe(-32000);
   });
 
-  it.each([
-    'GET',
-    'POST',
-    'DELETE',
-  ])('returns the SDK session-not-found error for %s with a stale session', async (method) => {
-    const factory = createMockServerFactory();
-    server = await startHttpTransport(factory, createMockClient(), 0);
-    const addr = server.address();
-    if (!addr || typeof addr === 'string') throw new Error('Unexpected address');
-    const res = await fetch(`http://127.0.0.1:${String(addr.port)}/mcp`, {
-      method,
-      headers: { ...JSON_HEADERS, 'mcp-session-id': 'non-existent-session' },
-      body:
-        method === 'POST'
-          ? JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 1 })
-          : undefined,
-    });
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
-      jsonrpc: '2.0',
-      error: { code: -32001, message: 'Session not found' },
-      id: null,
-    });
-    expect(factory).not.toHaveBeenCalled();
-  });
+  it.each(['GET', 'POST', 'DELETE'])(
+    'returns the SDK session-not-found error for %s with a stale session',
+    async (method) => {
+      const factory = createMockServerFactory();
+      server = await startHttpTransport(factory, createMockClient(), 0);
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') throw new Error('Unexpected address');
+      const res = await fetch(`http://127.0.0.1:${String(addr.port)}/mcp`, {
+        method,
+        headers: { ...JSON_HEADERS, 'mcp-session-id': 'non-existent-session' },
+        body:
+          method === 'POST'
+            ? JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 1 })
+            : undefined,
+      });
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'Session not found' },
+        id: null,
+      });
+      expect(factory).not.toHaveBeenCalled();
+    },
+  );
 
   it('returns 400 for POST with invalid JSON body', async () => {
     server = await startHttpTransport(createMockServerFactory(), createMockClient(), 0);

@@ -100,21 +100,21 @@ describe('native single-target mapping review', () => {
     expect(finish(reply).decision).toBe('block');
     expect(finish(reply.replace('Code: 45', 'Code: 007-2'))).toBe('');
   });
-  it.each([
-    '"concept_name": "X1.2"',
-    'The source concept name is X1.2.',
-  ])('corrects a source code presented as a concept name alongside the verified mapping: %s', (nameClaim) => {
-    review('PreToolUse');
-    result([mapping]);
-    const answer =
-      'The source ID is 12, the target ID is 45, the SNOMED code is 007-2, and the relationship is Maps to.';
-    expect(finish(`${nameClaim}\n${answer}`)).toMatchObject({
-      decision: 'block',
-      reason: expect.stringContaining(answer),
-    });
-    expect(review('PreToolUse').hookSpecificOutput.permissionDecision).toBe('deny');
-    expect(finish(`For source code X1.2: ${answer}`)).toBe('');
-  });
+  it.each(['"concept_name": "X1.2"', 'The source concept name is X1.2.'])(
+    'corrects a source code presented as a concept name alongside the verified mapping: %s',
+    (nameClaim) => {
+      review('PreToolUse');
+      result([mapping]);
+      const answer =
+        'The source ID is 12, the target ID is 45, the SNOMED code is 007-2, and the relationship is Maps to.';
+      expect(finish(`${nameClaim}\n${answer}`)).toMatchObject({
+        decision: 'block',
+        reason: expect.stringContaining(answer),
+      });
+      expect(review('PreToolUse').hookSpecificOutput.permissionDecision).toBe('deny');
+      expect(finish(`For source code X1.2: ${answer}`)).toBe('');
+    },
+  );
   it('corrects an extended code and keeps the relationship attached to the target', () => {
     review('PreToolUse');
     result([mapping]);
@@ -126,12 +126,15 @@ describe('native single-target mapping review', () => {
     [[], false],
     [[mapping, mapping], false],
     [[mapping], true],
-  ] as const)('leaves empty, multi-target and paginated results to the normal workflow', (rows, more) => {
-    review('PreToolUse');
-    expect(result([...rows], more)).toBe('');
-    expect(review('PreToolUse')).toBe('');
-    expect(finish('')).toBe('');
-  });
+  ] as const)(
+    'leaves empty, multi-target and paginated results to the normal workflow',
+    (rows, more) => {
+      review('PreToolUse');
+      expect(result([...rows], more)).toBe('');
+      expect(review('PreToolUse')).toBe('');
+      expect(finish('')).toBe('');
+    },
+  );
   it('keeps a mapping failure explanation that already reports exhaustion and reset', () => {
     review('PreToolUse');
     expect(

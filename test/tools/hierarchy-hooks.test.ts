@@ -86,23 +86,26 @@ describe.each(['Codex', 'Claude Code'])('native %s hierarchy review', (host) => 
     [false, false, 'false'],
     [true, false, 'true'],
     [undefined, false, 'unknown'],
-  ] as const)('summarizes contiguous pages with a first-page cap of %s and last-page cap of %s', (first, last, flag) => {
-    hook('prompt', { prompt });
-    page(1, [42, 71, 72], first);
-    const answer = `Descendant OMOP IDs: 71, 72, 73\nTruncated: ${flag}`;
-    expect(page(2, [72, 73], last)).toContain(answer);
-    expect(hook('hierarchy-read', tool).hookSpecificOutput.permissionDecision).toBe('deny');
-    expect(
-      hook('hierarchy-reply', { last_assistant_message: 'Only the last row is 73.' }),
-    ).toMatchObject({ decision: 'block', reason: expect.stringContaining(answer) });
-    expect(hook('hierarchy-read', tool).hookSpecificOutput.permissionDecision).toBe('deny');
-    expect(hook('hierarchy-read', { ...tool, turn_id: 'another-turn' })).toEqual({});
-    expect(hook('hierarchy-reply', { last_assistant_message: 'Done' }).decision).toBe('block');
-    expect(
-      hook('hierarchy-reply', { last_assistant_message: answer, stop_hook_active: true }),
-    ).toEqual({});
-    expect(hook('hierarchy-read', tool)).toEqual({});
-  });
+  ] as const)(
+    'summarizes contiguous pages with a first-page cap of %s and last-page cap of %s',
+    (first, last, flag) => {
+      hook('prompt', { prompt });
+      page(1, [42, 71, 72], first);
+      const answer = `Descendant OMOP IDs: 71, 72, 73\nTruncated: ${flag}`;
+      expect(page(2, [72, 73], last)).toContain(answer);
+      expect(hook('hierarchy-read', tool).hookSpecificOutput.permissionDecision).toBe('deny');
+      expect(
+        hook('hierarchy-reply', { last_assistant_message: 'Only the last row is 73.' }),
+      ).toMatchObject({ decision: 'block', reason: expect.stringContaining(answer) });
+      expect(hook('hierarchy-read', tool).hookSpecificOutput.permissionDecision).toBe('deny');
+      expect(hook('hierarchy-read', { ...tool, turn_id: 'another-turn' })).toEqual({});
+      expect(hook('hierarchy-reply', { last_assistant_message: 'Done' }).decision).toBe('block');
+      expect(
+        hook('hierarchy-reply', { last_assistant_message: answer, stop_hook_active: true }),
+      ).toEqual({});
+      expect(hook('hierarchy-read', tool)).toEqual({});
+    },
+  );
   it('corrects hook text wrapped around an otherwise complete result without another read', () => {
     hook('prompt', { prompt });
     page(1, [71, 72], false);

@@ -63,46 +63,49 @@ describe('single FHIR Coding review', () => {
     ['resolve just the Coding', '', true],
     ['resolve just the Coding', ' Also search SNOMED for the same code.', false],
     ['resolve the Coding', '', false],
-  ])('checks the registered search hook for a duplicate read after %s%s', (request, extra, deny) => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('../../plugins/codex/hooks/hooks.json', import.meta.url), 'utf8'),
-    );
-    const search = 'mcp__omophub__search_concepts';
-    expect(
-      manifest.hooks.PreToolUse.some(
-        (entry: { matcher: string; hooks: { command: string }[] }) =>
-          new RegExp(entry.matcher).test(search) &&
-          entry.hooks.some((hook) => hook.command.includes('check-coding.mjs')),
-      ),
-    ).toBe(true);
-    run('prompt', { prompt: prompt.replace('resolve the Coding', request) + extra });
-    call(single, args);
-    const result = run('coding', {
-      hook_event_name: 'PostToolUse',
-      tool_name: single,
-      tool_response: {
-        structuredContent: {
-          success: true,
-          data: {
-            resolution: { standard_concept: { concept_id: 12345 }, target_table: 'measurement' },
+  ])(
+    'checks the registered search hook for a duplicate read after %s%s',
+    (request, extra, deny) => {
+      const manifest = JSON.parse(
+        readFileSync(new URL('../../plugins/codex/hooks/hooks.json', import.meta.url), 'utf8'),
+      );
+      const search = 'mcp__omophub__search_concepts';
+      expect(
+        manifest.hooks.PreToolUse.some(
+          (entry: { matcher: string; hooks: { command: string }[] }) =>
+            new RegExp(entry.matcher).test(search) &&
+            entry.hooks.some((hook) => hook.command.includes('check-coding.mjs')),
+        ),
+      ).toBe(true);
+      run('prompt', { prompt: prompt.replace('resolve the Coding', request) + extra });
+      call(single, args);
+      const result = run('coding', {
+        hook_event_name: 'PostToolUse',
+        tool_name: single,
+        tool_response: {
+          structuredContent: {
+            success: true,
+            data: {
+              resolution: { standard_concept: { concept_id: 12345 }, target_table: 'measurement' },
+            },
           },
         },
-      },
-    });
-    expect(result.hookSpecificOutput.additionalContext).toContain(
-      'The standard OMOP concept is 12345 and the CDM table is measurement.',
-    );
-    if (deny)
-      expect(stop('OMOP concept 12345 in measurement. Release 1980.').decision).toBe('block');
-    const detail = call('mcp__omophub__get_concept', { concept_id: 12345 });
-    if (deny) expect(detail.hookSpecificOutput.permissionDecision).toBe('deny');
-    else expect(detail).toEqual({});
-    const output = call(search, { query: args.code, verify_match: true });
-    if (deny) {
-      expect(output.hookSpecificOutput.permissionDecision).toBe('deny');
-      expect(output.hookSpecificOutput.permissionDecisionReason).toContain('measurement');
-    } else expect(output).toEqual({});
-  });
+      });
+      expect(result.hookSpecificOutput.additionalContext).toContain(
+        'The standard OMOP concept is 12345 and the CDM table is measurement.',
+      );
+      if (deny)
+        expect(stop('OMOP concept 12345 in measurement. Release 1980.').decision).toBe('block');
+      const detail = call('mcp__omophub__get_concept', { concept_id: 12345 });
+      if (deny) expect(detail.hookSpecificOutput.permissionDecision).toBe('deny');
+      else expect(detail).toEqual({});
+      const output = call(search, { query: args.code, verify_match: true });
+      if (deny) {
+        expect(output.hookSpecificOutput.permissionDecision).toBe('deny');
+        expect(output.hookSpecificOutput.permissionDecisionReason).toContain('measurement');
+      } else expect(output).toEqual({});
+    },
+  );
 
   it('corrects a resolution-only reply that also presents the standard flag as an ID', () => {
     run('prompt', { prompt: prompt.replace('resolve the Coding', 'resolve just the Coding') });
@@ -147,20 +150,27 @@ describe('single FHIR Coding review', () => {
       },
       'OMOPHub rejected the Coding input (HTTP 400). Please check the code, system URI and resource type.',
     ],
-  ] as const)('requires an error-only reply after an unsuccessful resolution (%j)', (response, answer) => {
-    run('prompt', { prompt: prompt.replace('resolve the Coding', 'resolve just the Coding') });
-    call(single, args);
-    if (response)
-      run('coding', { hook_event_name: 'PostToolUse', tool_name: single, tool_response: response });
-    for (let attempt = 0; attempt < 4; attempt++) {
-      expect(stop(`${answer} The concept is 12345 in measurement.`)).toMatchObject({
-        decision: 'block',
-        reason: expect.stringContaining(answer),
-      });
-    }
-    expect(call(single, args).hookSpecificOutput.permissionDecision).toBe('deny');
-    expect(stop(answer)).toEqual({});
-  });
+  ] as const)(
+    'requires an error-only reply after an unsuccessful resolution (%j)',
+    (response, answer) => {
+      run('prompt', { prompt: prompt.replace('resolve the Coding', 'resolve just the Coding') });
+      call(single, args);
+      if (response)
+        run('coding', {
+          hook_event_name: 'PostToolUse',
+          tool_name: single,
+          tool_response: response,
+        });
+      for (let attempt = 0; attempt < 4; attempt++) {
+        expect(stop(`${answer} The concept is 12345 in measurement.`)).toMatchObject({
+          decision: 'block',
+          reason: expect.stringContaining(answer),
+        });
+      }
+      expect(call(single, args).hookSpecificOutput.permissionDecision).toBe('deny');
+      expect(stop(answer)).toEqual({});
+    },
+  );
 
   it('uses the actual tool error when the host omits its post-call event', () => {
     run('prompt', { prompt });

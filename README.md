@@ -340,6 +340,8 @@ The Docker image defaults to HTTP mode on port 3100 with health checks built in.
 
 ## Development
 
+Use Node.js 22.12+ on the Node 22 release line, or Node.js 24 to match the Docker build.
+
 ```bash
 git clone https://github.com/OMOPHub/omophub-mcp.git
 cd omophub-mcp
