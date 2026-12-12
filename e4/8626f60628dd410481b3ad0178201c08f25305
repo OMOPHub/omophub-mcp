@@ -1,0 +1,21 @@
+AGENTS.md
+  s_d45a382ad28c25::t_9d5b70fe5ce819 1-7
+CLAUDE.md
+  s_d45a382ad28c25::t_c77d5a58cfa619 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e48626f60628dd410481b3ad0178201c08f25305",
+  "prompts": {},
+  "sessions": {
+    "s_d45a382ad28c25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aac-a3c9-7693-8aea-2e212a47f35d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
