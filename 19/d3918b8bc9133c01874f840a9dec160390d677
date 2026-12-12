@@ -1,0 +1,25 @@
+README.md
+  s_e8a5ca0dafa251::t_d4945c33ea55f8 13
+tsconfig.json
+  s_e8a5ca0dafa251::t_d4945c33ea55f8 7
+package.json
+  s_e8a5ca0dafa251::t_d4945c33ea55f8 81
+package-lock.json
+  s_e8a5ca0dafa251::t_511b987e486337 21,1144-1148,1152,1155-1161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19d3918b8bc9133c01874f840a9dec160390d677",
+  "prompts": {},
+  "sessions": {
+    "s_e8a5ca0dafa251": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a26aac-a3c9-7693-8aea-2e212a47f35d",
+        "model": "unknown"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
