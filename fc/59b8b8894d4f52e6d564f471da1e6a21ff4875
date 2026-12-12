@@ -1,0 +1,19 @@
+package-lock.json
+  s_d45a382ad28c25::t_d092d68ec9fa41 1452-1454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fc59b8b8894d4f52e6d564f471da1e6a21ff4875",
+  "prompts": {},
+  "sessions": {
+    "s_d45a382ad28c25": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26aac-a3c9-7693-8aea-2e212a47f35d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
