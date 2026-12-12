@@ -17,15 +17,15 @@ describe('resolveClient', () => {
     expect(resolveClient({}, defaultClient)).toBe(defaultClient);
   });
 
-  it.each([
-    {},
-    { authorization: 'Bearer oh_unverified' },
-  ])('requires transport authorization for HTTP handlers', (headers) => {
-    expect(() => resolveClient({ requestInfo: { headers } }, defaultClient)).toThrow(
-      'Missing HTTP request credential',
-    );
-    expect(fetch).not.toHaveBeenCalled();
-  });
+  it.each([{}, { authorization: 'Bearer oh_unverified' }])(
+    'requires transport authorization for HTTP handlers',
+    (headers) => {
+      expect(() => resolveClient({ requestInfo: { headers } }, defaultClient)).toThrow(
+        'Missing HTTP request credential',
+      );
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 
   it('fails closed when transport authorization supplied no API credential', () => {
     expect(() => resolveClient({ authInfo: {} }, defaultClient)).toThrow(

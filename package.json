@@ -1,6 +1,6 @@
 {
   "name": "@omophub/omophub-mcp",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "mcpName": "io.github.OMOPHub/omophub-mcp",
   "description": "MCP server for OHDSI OMOP standardized medical vocabularies - search, lookup, map, and navigate concepts via AI agents",
   "type": "module",
@@ -60,8 +60,8 @@
   },
   "homepage": "https://omophub.com",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.0",
-    "jose": "^6.2.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "jose": "^6.3.1",
     "zod": "^4.6.6"
   },
   "overrides": {
@@ -77,11 +77,11 @@
     "body-parser@^2": ">=2.4.0 <3.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.4",
-    "@types/node": "^25.0.3",
-    "@vitest/coverage-v8": "^4.1.11",
-    "tsx": "^4.19.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "@biomejs/biome": "^2.6.11",
+    "@types/node20": "npm:@types/node@^20.19.43",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -119,18 +119,18 @@ jobs:
       - name: Verify Artifact Registry access
         if: inputs.verify_only
         shell: bash
-        env:
-          LATEST_TAG: ${{ steps.tags.outputs.latest_tag }}
         run: |
-          docker manifest inspect "$LATEST_TAG" > /dev/null
-          # Check permission to upload to this repository without modifying any tags.
-          repository_url="https://artifactregistry.googleapis.com/v1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${REPOSITORY}"
-          permission="artifactregistry.repositories.uploadArtifacts"
+          # Verify repository access before the first image or tag exists.
+          repository_url="https://artifactregistry.googleapis.com/v1/projects/$GCP_PROJECT_ID/locations/$GCP_REGION/repositories/$REPOSITORY"
+          required_permissions='["artifactregistry.repositories.downloadArtifacts","artifactregistry.repositories.uploadArtifacts"]'
           gcloud auth print-access-token |
             sed 's/^/Authorization: Bearer /' |
             curl --fail --silent --show-error --header @- \
-              --json "{\"permissions\":[\"${permission}\"]}" "${repository_url}:testIamPermissions" |
-            jq --exit-status --arg permission "$permission" '(.permissions // []) | index($permission) != null'
+              --json "{\"permissions\":$required_permissions}" "$repository_url:testIamPermissions" |
+            jq --exit-status --argjson required "$required_permissions" '
+              $required - (.permissions // [])
+              | if length == 0 then true else error("Missing Artifact Registry permissions: " + join(", ")) end
+            '
 
       - name: Push Docker image
         if: ${{ !inputs.verify_only }}

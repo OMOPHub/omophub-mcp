@@ -66,16 +66,19 @@ describe('Codex UserPromptSubmit', () => {
     ],
     ['Look up NDC code 0001-002.', 'NDC', '0001-002'],
     ['Look up SNOMED 12345.', 'SNOMED', '12345'],
-  ])('routes an exact vocabulary code with its original spelling', (prompt, vocabulary_id, concept_code) => {
-    const run = spawnSync(process.execPath, [hook], {
-      input: JSON.stringify({ prompt }),
-      encoding: 'utf8',
-    });
-    expect(run.status).toBe(0);
-    const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
-    expect(hint).toContain('get_concept_by_code');
-    expect(hint).toContain(JSON.stringify({ vocabulary_id, concept_code }));
-  });
+  ])(
+    'routes an exact vocabulary code with its original spelling',
+    (prompt, vocabulary_id, concept_code) => {
+      const run = spawnSync(process.execPath, [hook], {
+        input: JSON.stringify({ prompt }),
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(0);
+      const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+      expect(hint).toContain('get_concept_by_code');
+      expect(hint).toContain(JSON.stringify({ vocabulary_id, concept_code }));
+    },
+  );
 
   it.each([
     [
@@ -84,16 +87,19 @@ describe('Codex UserPromptSubmit', () => {
       'asthma',
     ],
     ['Search RxNorm for "Example Drug", verify the matching concept.', 'RxNorm', 'Example Drug'],
-  ])('invokes a vocabulary-filtered search when the user requests verification', (prompt, vocabulary_ids, query) => {
-    const run = spawnSync(process.execPath, [hook], {
-      input: JSON.stringify({ prompt }),
-      encoding: 'utf8',
-    });
-    expect(run.status).toBe(0);
-    const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
-    expect(hint).toContain('search_concepts');
-    expect(hint).toContain(JSON.stringify({ query, vocabulary_ids, verify_match: true }));
-  });
+  ])(
+    'invokes a vocabulary-filtered search when the user requests verification',
+    (prompt, vocabulary_ids, query) => {
+      const run = spawnSync(process.execPath, [hook], {
+        input: JSON.stringify({ prompt }),
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(0);
+      const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+      expect(hint).toContain('search_concepts');
+      expect(hint).toContain(JSON.stringify({ query, vocabulary_ids, verify_match: true }));
+    },
+  );
 
   it.each([
     [
@@ -103,23 +109,26 @@ describe('Codex UserPromptSubmit', () => {
       'SNOMED',
     ],
     ['Map NDC code 0001-002 to rxnorm.', 'NDC', '0001-002', 'RxNorm'],
-  ])('routes a single source code and target vocabulary to the mapping tool', (prompt, vocabulary_id, concept_code, target_vocabularies) => {
-    const run = spawnSync(process.execPath, [hook], {
-      input: JSON.stringify({ prompt }),
-      encoding: 'utf8',
-    });
-    expect(run.status).toBe(0);
-    const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
-    expect(hint).toContain('map_concept');
-    expect(hint).toContain(
-      JSON.stringify({
-        vocabulary_id,
-        concept_code,
-        target_vocabularies,
-        ...(prompt.includes('source ID') && { on_monthly_limit: 'return_source' }),
-      }),
-    );
-  });
+  ])(
+    'routes a single source code and target vocabulary to the mapping tool',
+    (prompt, vocabulary_id, concept_code, target_vocabularies) => {
+      const run = spawnSync(process.execPath, [hook], {
+        input: JSON.stringify({ prompt }),
+        encoding: 'utf8',
+      });
+      expect(run.status).toBe(0);
+      const hint = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+      expect(hint).toContain('map_concept');
+      expect(hint).toContain(
+        JSON.stringify({
+          vocabulary_id,
+          concept_code,
+          target_vocabularies,
+          ...(prompt.includes('source ID') && { on_monthly_limit: 'return_source' }),
+        }),
+      );
+    },
+  );
 
   it('routes a paged descendant request with a seed to get_hierarchy', () => {
     const prompt = 'List descendants of OMOP concept 123. Follow all pages.';

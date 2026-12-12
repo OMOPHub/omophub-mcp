@@ -158,24 +158,27 @@ describe('search_concepts', () => {
     it.each([
       ['true', true, 2],
       ['false', false, 1],
-    ] as const)('normalizes the literal flag %s before charging for a lookup', async (flag, enabled, reads) => {
-      const server = createMockServer();
-      const client = createMockClient();
-      client.request.mockResolvedValueOnce(unique).mockResolvedValueOnce({
-        success: true,
-        data: candidate,
-        meta: { vocab_release: 'fixture-release' },
-      });
-      registerSearchTools(server as never, client as never);
-      const schema = z.object(server.registerTool.mock.calls[0][1].inputSchema as z.ZodRawShape);
-      const input = { ...verifiedArgs, verify_match: flag, page: '1', page_size: '10' };
-      const args = schema.parse(input);
-      expect(args).toMatchObject({ verify_match: enabled, page: 1, page_size: 10 });
-      expect(schema.safeParse({ ...input, verify_match: 'yes' }).success).toBe(false);
-      expect(schema.safeParse({ ...input, page_size: '201' }).success).toBe(false);
-      await server.tools.get('search_concepts')!(args);
-      expect(client.request).toHaveBeenCalledTimes(reads);
-    });
+    ] as const)(
+      'normalizes the literal flag %s before charging for a lookup',
+      async (flag, enabled, reads) => {
+        const server = createMockServer();
+        const client = createMockClient();
+        client.request.mockResolvedValueOnce(unique).mockResolvedValueOnce({
+          success: true,
+          data: candidate,
+          meta: { vocab_release: 'fixture-release' },
+        });
+        registerSearchTools(server as never, client as never);
+        const schema = z.object(server.registerTool.mock.calls[0][1].inputSchema as z.ZodRawShape);
+        const input = { ...verifiedArgs, verify_match: flag, page: '1', page_size: '10' };
+        const args = schema.parse(input);
+        expect(args).toMatchObject({ verify_match: enabled, page: 1, page_size: 10 });
+        expect(schema.safeParse({ ...input, verify_match: 'yes' }).success).toBe(false);
+        expect(schema.safeParse({ ...input, page_size: '201' }).success).toBe(false);
+        await server.tools.get('search_concepts')!(args);
+        expect(client.request).toHaveBeenCalledTimes(reads);
+      },
+    );
 
     it.each([
       [unique, false],
@@ -183,34 +186,43 @@ describe('search_concepts', () => {
       [{ ...unique, meta: undefined }, true],
       [{ ...unique, meta: searchResponse.meta }, true],
       [searchResponse, true],
-    ] as const)('only looks up an explicitly requested unique match', async (response, verify_match) => {
-      const server = createMockServer();
-      const client = createMockClient();
-      client.request.mockResolvedValueOnce(response);
-      registerSearchTools(server as never, client as never);
-      const result = await server.tools.get('search_concepts')!({ ...verifiedArgs, verify_match });
-      expect(client.request).toHaveBeenCalledTimes(1);
-      expect(result.structuredContent.results).toHaveLength(response.data.length);
-      expect(result.structuredContent).not.toHaveProperty('verified_concept');
-    });
+    ] as const)(
+      'only looks up an explicitly requested unique match',
+      async (response, verify_match) => {
+        const server = createMockServer();
+        const client = createMockClient();
+        client.request.mockResolvedValueOnce(response);
+        registerSearchTools(server as never, client as never);
+        const result = await server.tools.get('search_concepts')!({
+          ...verifiedArgs,
+          verify_match,
+        });
+        expect(client.request).toHaveBeenCalledTimes(1);
+        expect(result.structuredContent.results).toHaveLength(response.data.length);
+        expect(result.structuredContent).not.toHaveProperty('verified_concept');
+      },
+    );
 
     it.each([
       { success: false, data: candidate },
       { success: true, data: { ...candidate, concept_id: candidate.concept_id + 1 } },
       { success: true, data: { ...candidate, concept_code: 'different' } },
       new Error('lookup unavailable'),
-    ])('does not publish verified identifiers or a release from a failed lookup', async (detail) => {
-      const server = createMockServer();
-      const client = createMockClient();
-      client.request.mockResolvedValueOnce(unique);
-      if (detail instanceof Error) client.request.mockRejectedValueOnce(detail);
-      else client.request.mockResolvedValueOnce(detail);
-      registerSearchTools(server as never, client as never);
-      const result = await server.tools.get('search_concepts')!(verifiedArgs);
-      expect(result.isError).toBe(true);
-      expect(result.structuredContent).toBeUndefined();
-      expect(JSON.parse(result.content[1].text)).toHaveProperty('error_code');
-    });
+    ])(
+      'does not publish verified identifiers or a release from a failed lookup',
+      async (detail) => {
+        const server = createMockServer();
+        const client = createMockClient();
+        client.request.mockResolvedValueOnce(unique);
+        if (detail instanceof Error) client.request.mockRejectedValueOnce(detail);
+        else client.request.mockResolvedValueOnce(detail);
+        registerSearchTools(server as never, client as never);
+        const result = await server.tools.get('search_concepts')!(verifiedArgs);
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toBeUndefined();
+        expect(JSON.parse(result.content[1].text)).toHaveProperty('error_code');
+      },
+    );
 
     it('maps vocabulary_ids and domain_ids parameters', async () => {
       const server = createMockServer();
