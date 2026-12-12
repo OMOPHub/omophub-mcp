@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.7.1]
+## [1.7.1] - 2026-12-12
 
 ### Security
 
@@ -11,7 +11,8 @@
 ### Changed
 
 - Refreshed the MCP SDK, `jose`, and compatible transitive dependencies.
-- Updated TypeScript, Vitest, and Biome. The server build checks against Node.js 20 types to match the minimum supported runtime.
+- Upgraded TypeScript from 5 to 7, Vitest from 4 to 5, and Biome from 2.4 to 2.6. For local tests, use Node.js 22.12 or later on the 22.x line, or Node.js 24.
+- Set `types: ["node20"]` in `tsconfig.json` to replace the Node.js 25 typings with Node.js 20 typings, matching the server's minimum supported runtime.
 
 ## [1.7.0] - 2026-11-24
 
