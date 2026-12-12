@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [1.7.1]
+
+### Security
+
+- Updated `cross-spawn` to 7.1.2 to address a Windows argument injection vulnerability. [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+
+### Changed
+
+- Refreshed the MCP SDK, `jose`, and compatible transitive dependencies.
+- Updated TypeScript, Vitest, and Biome. The server build checks against Node.js 20 types to match the minimum supported runtime.
+
 ## [1.7.0] - 2026-11-24
 
 ### Security and upgrade

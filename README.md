@@ -195,7 +195,7 @@ For a Claude custom connector, use the hosted OAuth URL above. The local Claude 
 
 ```bash
 # HTTP for clients on this machine; send the API key from the client
-docker run --rm -e MCP_HOST=0.0.0.0 -p 127.0.0.1:3100:3100 omophub/omophub-mcp:1.7.0
+docker run --rm -e MCP_HOST=0.0.0.0 -p 127.0.0.1:3100:3100 omophub/omophub-mcp:1.7.1
 
 # Stdio mode (for piping)
 docker run -i -e OMOPHUB_API_KEY=oh_your_key_here omophub/omophub-mcp --transport=stdio
@@ -324,7 +324,7 @@ In **HTTP mode**, the health endpoint is available at `/health` on the same port
 ```bash
 npx @omophub/omophub-mcp --transport=http --port=3100
 curl http://localhost:3100/health
-# → {"status":"ok","version":"1.7.0","uptime_seconds":42}
+# → {"status":"ok","version":"1.7.1","uptime_seconds":42}
 ```
 
 In **stdio mode**, use `--health-port` for a standalone health endpoint:
