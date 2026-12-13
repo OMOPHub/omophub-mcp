@@ -1,0 +1,16 @@
+plugins/omophub/.claude-plugin/plugin.json
+  h_e8f313570bc386 11-20
+plugins/omophub/README.md
+  h_e8f313570bc386 19,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab5d04742e79873ef30c708571138e7724a29e51",
+  "prompts": {},
+  "humans": {
+    "h_e8f313570bc386": {
+      "author": "konstjar <user@example.com>"
+    }
+  }
+}
