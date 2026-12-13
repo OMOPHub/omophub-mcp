@@ -14,8 +14,10 @@ Connect OMOPHub in Claude, sign in to your [OMOPHub account](https://dashboard.o
 
 Send only a terminology code or term. Keep patient records and identifiers out of requests. OMOPHub is read-only and cannot choose treatments or change vocabulary data.
 
-## Claude Code
+## What the plugin includes
 
-This bundle includes Node.js hooks for Claude Code. When enabled, they inspect prompts locally, check tool inputs and compare replies with returned terminology. They use per-session files under the Claude configuration directory to track results during a turn. The hosted connector handles vocabulary requests through OAuth.
+The terminology skill guides Claude through code lookups, mappings, hierarchy pages and FHIR requests. The directory edition uses one hosted connector at [mcp.omophub.com/mcp](https://mcp.omophub.com/mcp). It includes no local programs or hooks. Claude sends tool arguments to OMOPHub. Search terms and vocabulary identifiers may appear in API usage logs.
+
+For a standalone connection, open Claude’s Connectors settings, add a custom connector with that URL, and sign in using OAuth. If you already have the directory connector, use that connection. You do not need to enter an API key.
 
 [Documentation](https://docs.omophub.com) · [Support](https://omophub.com/contact) · [Privacy](https://omophub.com/privacy-policy) · [Terms](https://omophub.com/terms)
