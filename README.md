@@ -395,4 +395,4 @@ MIT - see [LICENSE](LICENSE)
 
 Keep both version fields in `server.json` aligned with `package.json` for each release. The release workflow publishes npm first, then calls [Publish MCP Registry](.github/workflows/publish-mcp.yml) using GitHub OIDC. The registry job checks npm ownership, validates the manifest and verifies the published version.
 
-For an existing npm version, run **Actions → Publish MCP Registry → Run workflow** on `main` with the exact version (without a leading `v`). This skips npm publication. A matching registry version is a no-op. Published versions are immutable, so a conflicting entry requires a new version.
+To publish the current version on `main` when it is already on npm, run **Actions → Publish MCP Registry → Run workflow** on `main` with the exact version (without a leading `v`). This skips npm publication. A matching registry version is a no-op. Published versions are immutable, so a conflicting entry requires a new version.

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import pkg from '../package.json';
-import { checkManifest, checkPublication } from '../scripts/registry.mjs';
+import { checkManifest, checkPublication, lookup } from '../scripts/registry.mjs';
 import server from '../server.json';
 
 const active = { 'io.modelcontextprotocol.registry/official': { status: 'active' } };
@@ -33,4 +33,18 @@ it('skips an exact retry but rejects conflicting immutable metadata', async () =
     .mockResolvedValueOnce(pkg)
     .mockResolvedValueOnce({ server: { ...server, remotes: [] }, _meta: active });
   await expect(checkPublication(pkg.version, get)).rejects.toThrow(/differs/);
+});
+
+it('retries network timeouts but stops on permanent registry errors', async () => {
+  const wait = vi.fn();
+  const request = vi
+    .fn()
+    .mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ ok: true }))
+    .mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await expect(lookup('https://example.com', false, request, wait)).resolves.toEqual({ ok: true });
+  await expect(lookup('https://example.com', false, request, wait)).rejects.toThrow(/403/);
+  expect(wait).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenCalledTimes(4);
 });

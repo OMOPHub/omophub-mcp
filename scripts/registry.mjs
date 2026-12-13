@@ -11,7 +11,7 @@ const registry = 'https://registry.modelcontextprotocol.io/v0.1/servers/';
 const entry = registry + encodeURIComponent(pkg.mcpName) + '/versions/' + version;
 
 export function checkManifest(server, requested) {
-  assert.ok(requested === pkg.version || requested === 'v' + pkg.version, 'Wrong release version');
+  assert.ok(requested === pkg.version || requested === 'v' + pkg.version, 'Requested version must match package.json in this checkout');
   assert.equal(server.name, pkg.mcpName);
   assert.equal(server.version, pkg.version);
   assert.equal(server.packages.length, 1);
@@ -28,16 +28,23 @@ export function checkManifest(server, requested) {
   assert.deepEqual(server.remotes, [{ type: 'streamable-http', url: 'https://mcp.omophub.com/mcp' }]);
 }
 
-async function lookup(url, allowMissing = false) {
+export async function lookup(url, allowMissing = false, request = fetch, wait = delay) {
   // A new release may take a short time to reach the registry's read API.
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    let response;
+    try {
+      response = await request(url, { signal: AbortSignal.timeout(15000) });
+    } catch (error) {
+      if (attempt >= 5) throw error;
+      await wait(5000);
+      continue;
+    }
     if (response.ok) return response.json();
     if (response.status === 404 && allowMissing) return null;
     if (attempt >= 5 || (response.status !== 404 && response.status < 500)) {
       throw new Error(`GET ${url} returned ${response.status}`);
     }
-    await delay(5000);
+    await wait(5000);
   }
 }
 

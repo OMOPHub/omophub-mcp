@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Exact existing npm version to list (without v)
+        description: Current package.json version on main, already published to npm (without v)
         required: true
         type: string
 
