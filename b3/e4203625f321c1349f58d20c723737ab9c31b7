@@ -1,0 +1,14 @@
+plugins/omophub/README.md
+  h_e8f313570bc386 17,19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3e4203625f321c1349f58d20c723737ab9c31b7",
+  "prompts": {},
+  "humans": {
+    "h_e8f313570bc386": {
+      "author": "konstjar <user@example.com>"
+    }
+  }
+}
