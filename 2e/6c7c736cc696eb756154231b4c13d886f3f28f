@@ -1,0 +1,25 @@
+.github/workflows/publish-mcp.yml
+  s_a7afb2b350ae4d::t_d6980b6da304a6 8
+README.md
+  s_a7afb2b350ae4d::t_ec6e17e2776f77 398
+scripts/registry.mjs
+  s_a7afb2b350ae4d::t_86307e3ea339ec 14,31,34-41,47
+test/registry.test.ts
+  s_a7afb2b350ae4d::t_e9552ef0a6ae5f 3,37-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e6c7c736cc696eb756154231b4c13d886f3f28f",
+  "prompts": {},
+  "sessions": {
+    "s_a7afb2b350ae4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "unknown"
+      },
+      "human_author": "konstjar <user@example.com>"
+    }
+  }
+}
