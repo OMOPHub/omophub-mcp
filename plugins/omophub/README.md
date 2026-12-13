@@ -16,8 +16,8 @@ Send only a terminology code or term. Keep patient records and identifiers out o
 
 ## What the plugin includes
 
-The terminology skill guides Claude through code lookups, mappings, hierarchy pages and FHIR requests. The directory edition uses one hosted connector at [mcp.omophub.com/mcp](https://mcp.omophub.com/mcp). It includes no local programs or hooks. Claude sends tool arguments to OMOPHub. Search terms and vocabulary identifiers may appear in API usage logs.
+The terminology skill guides Claude through code lookups, mappings, hierarchy pages and FHIR requests. The directory edition uses one hosted connector at `https://mcp.omophub.com/mcp`. It includes no local programs or hooks. Claude sends tool arguments to OMOPHub. Search terms and vocabulary identifiers may appear in API usage logs.
 
 For a standalone connection, open Claude’s Connectors settings, add a custom connector with that URL, and sign in using OAuth. If you already have the directory connector, use that connection. You do not need to enter an API key.
 
-[Documentation](https://docs.omophub.com) · [Support](https://omophub.com/contact) · [Privacy](https://omophub.com/privacy-policy) · [Terms](https://omophub.com/terms)
+[Documentation](https://docs.omophub.com) · [Support](https://omophub.com/contact) · [Privacy](https://omophub.com/privacy-policy) · [Terms of service](https://omophub.com/terms)
