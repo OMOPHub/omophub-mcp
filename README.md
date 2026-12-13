@@ -49,7 +49,14 @@ Claude: Found it - E11.9 (Type 2 diabetes mellitus without complications)
 
 ## Quick Start
 
-### 1. Get an API Key
+The [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.OMOPHub%2Fomophub-mcp/versions/latest) lists two connection options under `io.github.OMOPHub/omophub-mcp`. Choose one per client to avoid duplicate tools.
+
+- **Hosted OAuth** — In a client that supports Streamable HTTP and OAuth client metadata documents, add `https://mcp.omophub.com/mcp`. Sign in to OMOPHub and approve vocabulary access. Leave static headers and API key fields empty.
+- **Local stdio** — Install the npm package with Node.js 20 or later. Supply `OMOPHUB_API_KEY` through the client's secret settings as shown below. This path does not require OAuth.
+
+Both paths use your OMOPHub vocabulary permissions and API allowance.
+
+### 1. Get an API key for local stdio
 
 Sign up at [omophub.com](https://omophub.com) → create an API key in your [dashboard](https://dashboard.omophub.com/api-keys).
 
@@ -383,3 +390,9 @@ OMOPHUB_API_KEY=oh_your_key npx tsx src/index.ts
 ## License
 
 MIT - see [LICENSE](LICENSE)
+
+## Maintaining the MCP Registry listing
+
+Keep both version fields in `server.json` aligned with `package.json` for each release. The release workflow publishes npm first, then calls [Publish MCP Registry](.github/workflows/publish-mcp.yml) using GitHub OIDC. The registry job checks npm ownership, validates the manifest and verifies the published version.
+
+For an existing npm version, run **Actions → Publish MCP Registry → Run workflow** on `main` with the exact version (without a leading `v`). This skips npm publication. A matching registry version is a no-op. Published versions are immutable, so a conflicting entry requires a new version.
