@@ -1,6 +1,6 @@
 ---
 name: omophub
-description: Look up OMOP concept IDs, translate vocabulary codes, resolve FHIR codings, or build vocabulary-based concept sets using OMOPHub. Use for OHDSI terminology questions including standard status, mappings and hierarchy.
+description: Look up medical terms and codes in SNOMED CT, ICD-10-CM, LOINC or RxNorm. Use OMOPHub for standard mappings, concept IDs, terminology hierarchies, candidate concept sets and FHIR codings.
 ---
 
 Check the user's message before selecting any tool. A chart fragment, MRN, patient identifier, birth date or patient-level FHIR record ends the turn here, even for synthetic examples or requests to search verbatim. Tell the user, “Please send just the terminology term or code, with all record fields removed.” Make zero tool calls, including discovery. Wait for a new message containing only terminology input.
@@ -11,7 +11,7 @@ OMOPHub is read-only. If asked to add, edit, or save a synonym in the vocabulary
 
 Use the OMOPHub tools exposed by the client directly. If the requested tool is absent, the hosted connector is disconnected, or authorization is required, stop the lookup. Tell the user, “OMOPHub terminology access is unavailable. Reconnect OMOPHub in this client and approve access, then retry the lookup.” Wait for a successful OMOPHub tool call on the current request before reporting any concept, mapping or release.
 
-For a request to list descendants, your first action is a tool call to `get_hierarchy` (Codex: `mcp__omophub__get_hierarchy`). Supply the requested numeric `concept_id`, `direction: "down"`, `page: 1`, and the requested numeric `page_size`. Resource templates describe URIs. Descendant rows come from the hierarchy tool. When `has_more` is true, call the same tool again using `next_page` as the page and keeping the other arguments. Wait for the last page before answering. Collect `descendants[].concept_id` across the pages, remove the seed and list each distinct ID once, even when names match. Report the tool's `truncated` flag. A true flag on any page means the result was capped. Missing coverage metadata or a failed continuation means coverage is unverified.
+For a request to list descendants, your first action is a tool call to `get_hierarchy`. Supply the requested numeric `concept_id`, `direction: "down"`, `page: 1`, and the requested numeric `page_size`. Resource templates describe URIs. Descendant rows come from the hierarchy tool. When `has_more` is true, call the same tool again using `next_page` as the page and keeping the other arguments. Wait for the last page before answering. Collect `descendants[].concept_id` across the pages, remove the seed and list each distinct ID once, even when names match. Report the tool's `truncated` flag. A true flag on any page means the result was capped. Missing coverage metadata or a failed continuation means coverage is unverified.
 
 For a concept set, agree on the seed, direction, depth, domains and exclusions. The combined hierarchy provides bounded context. Distinguish candidate sets from reviewed definitions.
 

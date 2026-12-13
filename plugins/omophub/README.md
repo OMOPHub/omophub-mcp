@@ -1,21 +1,21 @@
-# OMOPHub
+# OMOPHub Medical Terminology
 
-Use OMOPHub in Claude to look up OMOP concepts, map vocabulary codes, explore concept hierarchies and resolve individual FHIR codings. The connector reads terminology from the vocabularies available to your OMOPHub account. Successful API reads count toward your account’s tier quota.
+Find out what a medical code means or how it maps to a standard term. Search diagnoses in ICD-10-CM, check lab tests in LOINC, look up medications in RxNorm and explore broader or more specific terms in SNOMED CT. For data mapping, you can also look up OMOP concept IDs and resolve FHIR codings.
 
-## Connect
+## Connect your account
 
-Add the OMOPHub plugin in Claude, connect the OMOPHub connector and sign in to your OMOPHub account. Approve vocabulary access when prompted. To revoke access, open **Settings → Connected Apps** in the OMOPHub dashboard and disconnect Claude. [OMOPHub dashboard](https://dashboard.omophub.com)
+Connect OMOPHub in Claude, sign in to your [OMOPHub account](https://dashboard.omophub.com) and approve vocabulary access. Your account determines which vocabularies you can read. A lookup uses your existing quota. Mapping a code may take multiple reads. To revoke access, disconnect Claude in [Connected Apps](https://dashboard.omophub.com/settings?tab=connected-apps).
 
-## Try a lookup
+## Try a question
 
-- “Look up ICD10CM code E11.9. Give me the source OMOP concept ID and full name.”
-- “Show the standard SNOMED mappings for ICD10CM E11.9.”
-- “What vocabulary, domain and code does OMOP concept 201826 have?”
+- What lab test does LOINC 718-7 identify?
+- Which SNOMED CT concept does ICD-10-CM E11.9 map to?
+- What name and vocabulary does OMOPHub give for concept 201826?
 
-Send a terminology code or term on its own. Keep patient records and identifiers out of requests. OMOPHub provides read-only terminology lookup. For clinical treatment decisions, consult a qualified clinician.
+Send only a terminology code or term. Keep patient records and identifiers out of requests. OMOPHub is read-only and cannot choose treatments or change vocabulary data.
 
 ## Claude Code
 
-The bundle includes a terminology skill and Node.js hooks for supported Claude Code workflows. The hooks check tool inputs and replies, and use private files in the local Claude configuration directory to track results during a conversation turn.
+This bundle includes Node.js hooks for Claude Code. When enabled, they inspect prompts locally, check tool inputs and compare replies with returned terminology. They use per-session files under the Claude configuration directory to track results during a turn. The hosted connector handles vocabulary requests through OAuth.
 
 [Documentation](https://docs.omophub.com) · [Support](https://omophub.com/contact) · [Privacy](https://omophub.com/privacy-policy) · [Terms](https://omophub.com/terms)
