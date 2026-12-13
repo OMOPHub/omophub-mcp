@@ -8,7 +8,7 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -34,11 +34,10 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
   server.registerTool(
     'explore_concept',
     {
-      title: 'Explore a concept',
-      annotations: readAnnotations,
+      ...readOnlyTool('Explore a concept'),
       outputSchema: z.looseObject({ concept: conceptOutput }),
       description:
-        'Get a comprehensive view of a medical concept in one call: detailed info, ancestors/descendants hierarchy, and cross-vocabulary mappings. Use this instead of calling get_concept + get_hierarchy + map_concept separately. Ideal for understanding what a concept is, where it sits in the classification tree, and how it maps to other coding systems.',
+        'Returns an overview of an OMOP concept with optional ancestors, descendants and cross-vocabulary mappings. Large hierarchies and mapping sets may be partial.',
       inputSchema: {
         concept_id: z.number().describe('The OMOP concept_id to explore'),
         include_hierarchy: z
@@ -71,7 +70,7 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
           .max(200)
           .default(100)
           .describe(
-            'Maximum mappings to fetch (1-200, default 100). This is an overview tool — for a complete code list use map_concept and page through it.',
+            'Maximum mappings in the overview (1-200, default 100). Large mapping sets may be partial.',
           ),
       },
     },

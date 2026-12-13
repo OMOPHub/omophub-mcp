@@ -10,7 +10,7 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -34,11 +34,10 @@ export function registerConceptTools(
   server.registerTool(
     'get_concept',
     {
-      title: 'Look up a concept by numeric OMOP ID',
-      annotations: readAnnotations,
+      ...readOnlyTool('Look up a concept by numeric OMOP ID'),
       outputSchema: conceptOutput.extend({ vocab_release: z.string().optional() }),
       description:
-        'Get detailed information about a specific OMOP concept by its numeric concept_id. Returns the concept name, vocabulary, domain, concept class, standard status, valid dates, and synonyms. After searching by name, pass the selected numeric concept_id here to verify the concept code and vocabulary release.',
+        'Returns the name, code, vocabulary, domain, class, standard status, validity dates, synonyms and vocabulary release for a numeric OMOP concept ID.',
       inputSchema: {
         concept_id: z.number().describe('The OMOP concept_id (numeric identifier)'),
       },
@@ -65,11 +64,10 @@ export function registerConceptTools(
   server.registerTool(
     'get_concept_by_code',
     {
-      title: 'Look up a source concept by vocabulary and code',
-      annotations: readAnnotations,
+      ...readOnlyTool('Look up a source concept by vocabulary and code'),
       outputSchema: z.object({ concepts: z.array(conceptOutput) }),
       description:
-        "Look up an OMOP concept using a vocabulary-specific code and vocabulary ID. Both parameters are required to avoid ambiguity - the same code can exist in multiple vocabularies (e.g., 'E11' exists in both ICD10CM and ICD10). If multiple concepts share the same code within a vocabulary, all matches are returned - prefer the one with standard_concept='S'.",
+        'Looks up a source concept by vocabulary ID and exact code, including punctuation and leading zeros. The same code can occur in several vocabularies. If multiple concepts match within the vocabulary, the result includes all matches and their standard status.',
       inputSchema: {
         vocabulary_id: z
           .string()

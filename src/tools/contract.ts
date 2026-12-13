@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 // The catalog is finite and queries never write to an external system.
-export const readAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+// Some directory clients read only annotations.title. Keep both labels in sync.
+export function readOnlyTool(title: string) {
+  return {
+    title,
+    annotations: { title, readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  };
+}
 
 export const conceptOutput = z.looseObject({ concept_id: z.number(), concept_name: z.string() });
 export const mappingOutput = z.looseObject({ relationship_id: z.string().optional() });

@@ -11,7 +11,7 @@ import {
   formattedResult,
   inputError,
   numericArgument,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
   terminologyRecord,
 } from './contract.js';
@@ -24,8 +24,7 @@ export function registerHierarchyTools(
   server.registerTool(
     'get_hierarchy',
     {
-      title: 'List descendants or ancestors of an OMOP concept',
-      annotations: readAnnotations,
+      ...readOnlyTool('List descendants or ancestors of an OMOP concept'),
       outputSchema: z.looseObject({
         concept_id: z.number(),
         direction: z.enum(['up', 'down', 'both']),
@@ -36,7 +35,7 @@ export function registerHierarchyTools(
         descendants: z.array(terminologyRecord).optional(),
       }),
       description:
-        "List descendants of a known OMOP concept using direction='down', or ancestors using 'up'. Use page=1 and the requested page_size. While has_more is true, set the next call’s page argument to the returned next_page and keep the same page size and filters. Read truncated to determine whether the upstream row cap was reached. A combined view cannot establish exhaustive coverage.",
+        "Lists descendants (direction='down') or ancestors (direction='up') of an OMOP concept. Pages start at 1. When has_more is true, next_page identifies the continuation for the same page size and filters. The truncated flag indicates an upstream cap. Combined views are bounded.",
       inputSchema: {
         concept_id: numericArgument(z.number()).describe('The OMOP concept_id'),
         direction: z
@@ -60,9 +59,7 @@ export function registerHierarchyTools(
           .describe('Nodes per direction or page. Overrides max_results.'),
         max_results: numericArgument(z.number().min(1).max(200))
           .default(200)
-          .describe(
-            'Maximum number of nodes to return (1-200, default 200). Use a smaller value for broad concepts.',
-          ),
+          .describe('Maximum number of nodes to return (1-200, default 200).'),
         vocabulary_ids: z
           .string()
           .max(200)

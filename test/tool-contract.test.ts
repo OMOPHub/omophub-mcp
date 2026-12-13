@@ -55,7 +55,15 @@ it('validates the published inventory and tool results through an SDK client', a
     );
     for (const tool of inventory.tools) {
       expect(tool.title).toBeTruthy();
+      expect(tool.description).toBeTruthy();
+      for (const other of inventory.tools) {
+        if (other.name === tool.name) continue;
+        const reference = new RegExp(`\\b${other.name}\\b`);
+        expect(tool.description, tool.name).not.toMatch(reference);
+        expect(JSON.stringify(tool.inputSchema), tool.name).not.toMatch(reference);
+      }
       expect(tool.annotations).toMatchObject({
+        title: tool.title,
         readOnlyHint: true,
         destructiveHint: false,
         openWorldHint: false,

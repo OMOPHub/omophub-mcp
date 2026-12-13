@@ -6,7 +6,7 @@ import { formatErrorForMcp } from '../utils/errors.js';
 import {
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
   terminologyRecord,
 } from './contract.js';
@@ -58,11 +58,10 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
   server.registerTool(
     'find_similar_concepts',
     {
-      title: 'Find similar concepts',
-      annotations: readAnnotations,
+      ...readOnlyTool('Find similar concepts'),
       outputSchema: z.looseObject({ similar_concepts: z.array(terminologyRecord) }),
       description:
-        "Find medical concepts similar to a reference concept, name, or natural language query. Supports three algorithms: 'semantic' (neural embeddings — best for meaning, and the default), 'lexical' (text matching — best for typos), 'hybrid' (combined). Provide exactly ONE of: concept_id, concept_name, or query. Use this to explore related concepts, find alternative codes, or build phenotype concept sets. Tip: For drug vocabularies like RxNorm, use drug class names ('ACE inhibitors', 'beta blockers', 'antihypertensives') rather than symptom descriptions ('medications for high blood pressure') — the embedding model aligns better with clinical terminology than lay language.",
+        'Ranks medical concepts by similarity to one concept_id, concept_name or query. Semantic similarity uses embeddings by default. Lexical similarity matches text and hybrid similarity combines both. Drug class names such as ACE inhibitors can improve RxNorm matches.',
       inputSchema: {
         concept_id: z.number().optional().describe('Find concepts similar to this OMOP concept ID'),
         concept_name: z
