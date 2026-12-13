@@ -1,0 +1,29 @@
+.github/workflows/publish-mcp.yml
+  s_a7afb2b350ae4d::t_7fb69b30d995ba 1-60
+.github/workflows/publish.yml
+  s_a7afb2b350ae4d::t_b63c6f71e9be1d 26-32
+README.md
+  s_a7afb2b350ae4d::t_dcf914ade1206d 52-59,393-398
+scripts/registry.mjs
+  s_a7afb2b350ae4d::t_78d7093175403c 1-70
+server.json
+  s_a7afb2b350ae4d::t_ca9e29aa1c4204 4-6,30-35
+test/registry.test.ts
+  s_a7afb2b350ae4d::t_508295271d3aeb 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "21470f75f991ddcc7fbae9a9f960aa06cfc5b1c6",
+  "prompts": {},
+  "sessions": {
+    "s_a7afb2b350ae4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "unknown"
+      },
+      "human_author": "konstjar <user@example.com>"
+    }
+  }
+}
