@@ -1,0 +1,39 @@
+src/tools/concepts.ts
+  s_c7e9bd656f030b::t_5bfa9d1528603f 13,37,40,67,70
+src/tools/contract.ts
+  s_c7e9bd656f030b::t_ff8a049e6d4e09 4-10
+src/tools/explore.ts
+  s_c7e9bd656f030b::t_489e98b1a6edca 11,37,40,73
+src/tools/fhir.ts
+  s_c7e9bd656f030b::t_4c6ee6960c38fd 10,102,171
+src/tools/hierarchy.ts
+  s_c7e9bd656f030b::t_8d543f8ce1085c 14,27,38,62
+src/tools/mappings.ts
+  s_c7e9bd656f030b::t_6f6651b0a51c7f 15,23,41,82
+src/tools/search.ts
+  s_c7e9bd656f030b::t_d2f6c84951881e 16,24,38,43,56
+src/tools/semantic-search.ts
+  s_c7e9bd656f030b::t_dbdff0c27fbcb8 11,24,27
+src/tools/similar.ts
+  s_c7e9bd656f030b::t_625a50457c3d38 9,61,64
+src/tools/vocabularies.ts
+  s_c7e9bd656f030b::t_fa376b0a120c78 12,47,55
+test/tool-contract.test.ts
+  s_c7e9bd656f030b::t_2a241b1184421f 58-64,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db64722e3fdfb56ec256decae98c820684e50ad4",
+  "prompts": {},
+  "sessions": {
+    "s_c7e9bd656f030b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "konstjar <user@example.com>"
+    }
+  }
+}
