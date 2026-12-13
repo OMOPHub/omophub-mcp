@@ -9,7 +9,7 @@ import { formatErrorForMcp } from '../utils/errors.js';
 import {
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -44,8 +44,7 @@ export function registerVocabularyTools(
   server.registerTool(
     'list_vocabularies',
     {
-      title: 'List available vocabularies',
-      annotations: readAnnotations,
+      ...readOnlyTool('List available vocabularies'),
       outputSchema: z.object({
         vocabularies: z.array(
           z.looseObject({ vocabulary_id: z.string(), vocabulary_name: z.string() }),
@@ -53,7 +52,7 @@ export function registerVocabularyTools(
         total: z.number(),
       }),
       description:
-        'List all available medical vocabularies in the OMOP standardized vocabulary system with concept counts and metadata. Use this to understand what terminology systems are available (SNOMED CT, ICD-10-CM, RxNorm, LOINC, etc.) and their scope.',
+        'Lists available OMOP vocabularies with concept counts and metadata, including terminology systems such as SNOMED CT, ICD-10-CM, RxNorm and LOINC.',
       inputSchema: {
         search: z
           .string()

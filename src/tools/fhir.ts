@@ -7,7 +7,7 @@ import {
   booleanArgument,
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
   terminologyRecord,
 } from './contract.js';
@@ -99,8 +99,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
   server.registerTool(
     'fhir_resolve',
     {
-      title: 'Resolve a FHIR coding',
-      annotations: readAnnotations,
+      ...readOnlyTool('Resolve a FHIR coding'),
       outputSchema: z.looseObject({ success: z.boolean(), data: terminologyRecord.optional() }),
       description:
         "Resolve one FHIR Coding with separate system and code fields to its OMOP standard concept and CDM target table. Supports text-only input via semantic search fallback and optional Phoebe recommendations. Examples: system='http://snomed.info/sct' code='44054006' for Type 2 diabetes, or display='heart attack' for text-only resolution.",
@@ -169,8 +168,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
   server.registerTool(
     'fhir_resolve_codeable_concept',
     {
-      title: 'Resolve a FHIR CodeableConcept',
-      annotations: readAnnotations,
+      ...readOnlyTool('Resolve a FHIR CodeableConcept'),
       outputSchema: z.looseObject({ success: z.boolean(), data: terminologyRecord.optional() }),
       description:
         'Resolve a FHIR CodeableConcept with multiple codings. Picks the best match per OHDSI vocabulary preference (SNOMED > RxNorm > LOINC > CVX > ICD-10). Falls back to the text field via semantic search if no coding resolves.',

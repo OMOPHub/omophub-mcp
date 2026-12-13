@@ -12,7 +12,7 @@ import {
   inputError,
   mappingOutput,
   numericArgument,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -20,8 +20,7 @@ export function registerMappingTools(server: McpServer, client: OmopHubClient): 
   server.registerTool(
     'map_concept',
     {
-      title: 'Map a source concept',
-      annotations: readAnnotations,
+      ...readOnlyTool('Map a source concept'),
       outputSchema: z.looseObject({
         source_concept_id: z.number(),
         mapped: z
@@ -39,7 +38,7 @@ export function registerMappingTools(server: McpServer, client: OmopHubClient): 
         message: z.string().optional(),
       }),
       description:
-        'Map a source vocabulary code or a known numeric OMOP concept ID to another vocabulary. For ICD10CM to SNOMED, supply vocabulary_id="ICD10CM", the original concept_code and target_vocabularies="SNOMED". The tool resolves the exact source code before reading its mappings. Report only the targets in successful mappings rows. On error, the mapping is unverified. Follow has_more for further pages.',
+        'Maps a source vocabulary and code or a numeric OMOP concept ID to target vocabularies. A code lookup resolves the source before fetching mappings. Successful rows include target IDs, codes and relationships. Errors leave the mapping unverified. The has_more field indicates further pages.',
       inputSchema: {
         on_monthly_limit: z
           .enum(['error', 'return_source'])
@@ -80,7 +79,7 @@ export function registerMappingTools(server: McpServer, client: OmopHubClient): 
         page_size: numericArgument(z.number().int().min(1).max(200))
           .default(100)
           .describe(
-            'Mappings per page (1-200, default 100). A concept can have thousands — check has_more in the response and increment page until it is false, otherwise your code list will be incomplete.',
+            'Mappings per page (1-200, default 100). The has_more field indicates whether another page is available.',
           ),
       },
     },

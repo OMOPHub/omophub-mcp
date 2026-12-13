@@ -8,7 +8,7 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -21,11 +21,10 @@ export function registerSemanticSearchTools(server: McpServer, client: OmopHubCl
   server.registerTool(
     'semantic_search',
     {
-      title: 'Search terminology by meaning',
-      annotations: readAnnotations,
+      ...readOnlyTool('Search terminology by meaning'),
       outputSchema: z.looseObject({ results: z.array(conceptOutput), query: z.string() }),
       description:
-        "Search for medical concepts using natural language with neural embeddings. Unlike keyword search, semantic search understands clinical meaning — 'heart attack' finds 'Myocardial infarction', 'high blood sugar' finds 'Hyperglycemia'. Returns concepts ranked by similarity score. Use this when the user describes symptoms, conditions, or treatments in everyday language rather than exact medical terminology.",
+        'Ranks medical concepts by semantic similarity to a phrase. For example, a search for heart attack can return myocardial infarction.',
       inputSchema: {
         query: z
           .string()

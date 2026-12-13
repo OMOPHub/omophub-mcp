@@ -13,7 +13,7 @@ import {
   formattedResult,
   inputError,
   numericArgument,
-  readAnnotations,
+  readOnlyTool,
   recordInputError,
 } from './contract.js';
 
@@ -21,8 +21,7 @@ export function registerSearchTools(server: McpServer, client: OmopHubClient): v
   server.registerTool(
     'search_concepts',
     {
-      title: 'Search terminology by name',
-      annotations: readAnnotations,
+      ...readOnlyTool('Search terminology by name'),
       outputSchema: z.looseObject({
         results: z.array(conceptOutput),
         verified_concept: conceptOutput
@@ -36,12 +35,12 @@ export function registerSearchTools(server: McpServer, client: OmopHubClient): v
         total: z.number(),
       }),
       description:
-        'Search a vocabulary by term or synonym. When the user asks to look up the matching concept or report its vocabulary release, set verify_match to true. A unique match then gets a second API read by its numeric ID. Multiple matches are returned for selection.',
+        'Searches a vocabulary by term or synonym. With verify_match enabled, a unique result gets a second API read by numeric ID for the concept code and vocabulary release. Multiple matches remain separate candidates.',
       inputSchema: {
         verify_match: booleanArgument
           .optional()
           .describe(
-            'Set true for a verified concept ID, vocabulary code and release. Uses one extra API read only for a unique match.',
+            'A true value verifies a unique match by ID in one additional API read and includes the vocabulary code and release.',
           ),
         query: z
           .string()
@@ -54,7 +53,7 @@ export function registerSearchTools(server: McpServer, client: OmopHubClient): v
           .max(200)
           .optional()
           .describe(
-            "Use only the requested vocabulary IDs. For a SNOMED search use 'SNOMED'. Separate multiple requested IDs with a comma. Omit to search all vocabularies.",
+            'Comma-separated vocabulary IDs such as SNOMED or SNOMED,LOINC. Defaults to all available vocabularies.',
           ),
         domain_ids: z
           .string()
