@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "omophub": {
+      "serverUrl": "https://mcp.omophub.com/mcp"
+    }
+  }
+}
