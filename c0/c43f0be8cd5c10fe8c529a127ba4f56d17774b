@@ -1,0 +1,25 @@
+test/openai-plugin.test.ts
+  s_951f54df7f5d81::t_48648b2da7bc3a 1-12
+plugins/openai/mcp.json
+  s_951f54df7f5d81::t_48648b2da7bc3a 11-12,17-18
+plugins/openai/README.md
+  s_951f54df7f5d81::t_48648b2da7bc3a 7-9
+plugins/openai/plugin.json
+  s_951f54df7f5d81::t_48648b2da7bc3a 5,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0c43f0be8cd5c10fe8c529a127ba4f56d17774b",
+  "prompts": {},
+  "sessions": {
+    "s_951f54df7f5d81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2806f-52fa-73c2-aa18-59ce01f42bb5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
