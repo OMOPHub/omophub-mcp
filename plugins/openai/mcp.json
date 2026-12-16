@@ -8,11 +8,14 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
+            "authorizationUrl": "https://dashboard.omophub.com/api/auth/oauth2/authorize",
+            "tokenUrl": "https://dashboard.omophub.com/api/auth/oauth2/token",
             "client": {
               "mode": "cimd"
             },
             "baseScopes": [
-              "vocabulary:read"
+              "vocabulary:read",
+              "offline_access"
             ]
           }
         }

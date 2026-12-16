@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "omophub",
   "description": "Search medical terminology, look up codes and find standard mappings for diagnoses, lab tests and medications.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "OMOPHub"
   },
@@ -83,7 +83,7 @@
         }
       },
       "publication": {
-        "release_notes": "The listing now describes medical terminology lookup and mapping, with examples for lab tests, diagnoses and medications."
+        "release_notes": "ChatGPT now requests permission to stay connected between sessions so it can renew access when a token expires. Vocabulary access remains read-only."
       }
     }
   }
