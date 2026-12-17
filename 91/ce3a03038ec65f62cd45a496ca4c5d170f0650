@@ -1,0 +1,25 @@
+plugins/microsoft-365/build.py
+  s_a7afb2b350ae4d::t_efd3c28a385676 49,54,81-85,88-90
+plugins/microsoft-365/tools.json
+  s_a7afb2b350ae4d::t_62492596c95864 92-94,98-100
+src/tools/contract.ts
+  s_a7afb2b350ae4d::t_8f4f34912b69de 21-22,24-28
+test/tool-contract.test.ts
+  s_a7afb2b350ae4d::t_96c85b50b26656 188-191,193-205,207-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "91ce3a03038ec65f62cd45a496ca4c5d170f0650",
+  "prompts": {},
+  "sessions": {
+    "s_a7afb2b350ae4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "unknown"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
