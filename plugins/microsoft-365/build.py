@@ -46,12 +46,12 @@ def validate(name, document, cache):
 
 
 def package(reference, cache):
-    app, agent = (json.loads((ROOT / f).read_text()) for f in ("manifest.json", "declarativeAgent.json"))
+    app, agent = (json.loads((ROOT / f).read_text(encoding="utf-8")) for f in ("manifest.json", "declarativeAgent.json"))
     require(app["copilotAgents"] == {"declarativeAgents": [{"id": "omophub", "file": "declarativeAgent.json"}]},
             "Unexpected agent reference")
     require(agent["actions"] == [{"id": "terminology", "file": "ai-plugin.json"}], "Unexpected actions")
     require(app["icons"] == {"color": "color.png", "outline": "outline.png"}, "Unexpected icons")
-    tools = [t for t in json.loads((ROOT / "tools.json").read_text()) if t["name"] == "get_concept"]
+    tools = [t for t in json.loads((ROOT / "tools.json").read_text(encoding="utf-8")) if t["name"] == "get_concept"]
     require(len(tools) == 1 and tools[0]["inputSchema"]["required"] == ["concept_id"], "Tool drift")
     plugin = {
         "$schema": SCHEMAS["ai-plugin.json"][1],
@@ -78,9 +78,16 @@ def package(reference, cache):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, data in files.items():
-            archive.writestr(zipfile.ZipInfo(name), data)
+            # ZipInfo otherwise records the build host in the central directory.
+            entry = zipfile.ZipInfo(name)
+            entry.create_system = 3  # Unix
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
     with zipfile.ZipFile(buffer) as archive:
         require(archive.testzip() is None and set(archive.namelist()) == set(files), "ZIP mismatch")
+        for entry in archive.infolist():
+            require(entry.create_system == 3 and entry.external_attr == 0o100644 << 16,
+                    f"Unexpected ZIP metadata for {entry.filename}")
     return buffer.getvalue()
 
 

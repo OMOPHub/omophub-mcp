@@ -89,31 +89,15 @@
         },
         "page": {
           "description": "Page number (1-based, default 1)",
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "string",
-              "pattern": "^[0-9]{1,16}$"
-            }
-          ]
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
         },
         "page_size": {
           "description": "Mappings per page (1-200, default 100). The has_more field indicates whether another page is available.",
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 200
-            },
-            {
-              "type": "string",
-              "pattern": "^[0-9]{1,16}$"
-            }
-          ]
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#"

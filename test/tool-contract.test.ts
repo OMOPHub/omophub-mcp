@@ -185,23 +185,39 @@ it('validates the published inventory and tool results through an SDK client', a
     }
     expect(api.post).not.toHaveBeenCalled();
 
-    api.request.mockClear().mockResolvedValueOnce(mappings);
-    const mappingPage = await client.callTool({
-      name: 'map_concept',
-      arguments: { ...id, page: '1', page_size: '100' },
+    const mapping = inventory.tools.find((tool) => tool.name === 'map_concept');
+    expect(mapping?.inputSchema.properties).toMatchObject({
+      page: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+      page_size: { type: 'integer', minimum: 1, maximum: 200 },
     });
-    expect(mappingPage.isError).toBeFalsy();
-    expect(api.request).toHaveBeenCalledWith(
-      `/concepts/${id.concept_id}/mappings`,
-      { page: 1, page_size: 100 },
-      'map_concept',
-    );
+    for (const page_size of ['1', '200']) {
+      api.request.mockClear().mockResolvedValueOnce(mappings);
+      const mappingPage = await client.callTool({
+        name: 'map_concept',
+        arguments: { ...id, page: '1', page_size },
+      });
+      expect(mappingPage.isError).toBeFalsy();
+      expect(api.request).toHaveBeenCalledExactlyOnceWith(
+        `/concepts/${id.concept_id}/mappings`,
+        { page: 1, page_size: Number(page_size) },
+        'map_concept',
+      );
+    }
     api.request.mockClear();
-    const invalidPage = await client.callTool({
-      name: 'map_concept',
-      arguments: { ...id, page: '1.5', page_size: '201' },
-    });
-    expect(invalidPage.isError).toBe(true);
+    for (const invalid of [
+      { page: '0' },
+      { page: '1.5' },
+      { page: '9007199254740992' },
+      { page_size: '0' },
+      { page_size: '201' },
+      { page_size: 201 },
+    ]) {
+      const result = await client.callTool({
+        name: 'map_concept',
+        arguments: { ...id, ...invalid },
+      });
+      expect(result.isError).toBe(true);
+    }
     expect(api.request).not.toHaveBeenCalled();
 
     const pagination = {

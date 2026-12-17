@@ -18,16 +18,14 @@ export const booleanArgument = z
   .boolean()
   .or(z.enum(['true', 'false']).transform((value) => value === 'true'));
 
-// Some clients serialize tool arguments as decimal strings. Validate the
-// normalized value with the same schema as a JSON number.
+// Publish the numeric bounds in tools/list. A string union would lose the
+// bounds applied after conversion. Still accept digit strings from older hosts.
 export function numericArgument(schema: z.ZodNumber) {
-  return schema.or(
-    z
-      .string()
-      .regex(/^[0-9]{1,16}$/)
-      .transform(Number)
-      .pipe(schema.safe()),
-  );
+  return z.preprocess((value) => {
+    if (typeof value !== 'string' || !/^[0-9]{1,16}$/.test(value)) return value;
+    const number = Number(value);
+    return Number.isSafeInteger(number) ? number : value;
+  }, schema);
 }
 
 // Older clients consume the JSON text channel. Use the same payload for both representations.
