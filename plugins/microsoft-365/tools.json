@@ -1,0 +1,128 @@
+[
+  {
+    "name": "get_concept",
+    "description": "Returns the name, code, vocabulary, domain, class, standard status, validity dates, synonyms and vocabulary release for a numeric OMOP concept ID.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "concept_id": {
+          "type": "number",
+          "description": "The OMOP concept_id (numeric identifier)"
+        }
+      },
+      "required": [
+        "concept_id"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Look up a concept by numeric OMOP ID",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_concept_by_code",
+    "description": "Looks up a source concept by vocabulary ID and exact code, including punctuation and leading zeros. The same code can occur in several vocabularies. If multiple concepts match within the vocabulary, the result includes all matches and their standard status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "vocabulary_id": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "The vocabulary system. Examples: 'ICD10CM', 'SNOMED', 'RxNorm', 'LOINC', 'HCPCS', 'NDC'"
+        },
+        "concept_code": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "The vocabulary-specific code. Examples: 'E11.9' (ICD-10), '44054006' (SNOMED), '4850' (LOINC)"
+        }
+      },
+      "required": [
+        "vocabulary_id",
+        "concept_code"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Look up a source concept by vocabulary and code",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "map_concept",
+    "description": "Maps a source vocabulary and code or a numeric OMOP concept ID to target vocabularies. A code lookup resolves the source before fetching mappings. Successful rows include target IDs, codes and relationships. Errors leave the mapping unverified. The has_more field indicates further pages.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "on_monthly_limit": {
+          "description": "Return an explicitly partial report if the source lookup succeeds and monthly quota blocks the mapping read. Defaults to an MCP error.",
+          "type": "string",
+          "enum": [
+            "error",
+            "return_source"
+          ]
+        },
+        "vocabulary_id": {
+          "description": "Source vocabulary for an exact code lookup",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "concept_code": {
+          "description": "Original code in the source vocabulary",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "concept_id": {
+          "description": "Known numeric source OMOP ID, as an alternative to a vocabulary and code",
+          "type": "number"
+        },
+        "target_vocabularies": {
+          "description": "Comma-separated vocabulary IDs to map TO. Examples: 'ICD10CM', 'SNOMED', 'RxNorm'. Omit to see all available mappings.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "page": {
+          "description": "Page number (1-based, default 1)",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}$"
+            }
+          ]
+        },
+        "page_size": {
+          "description": "Mappings per page (1-200, default 100). The has_more field indicates whether another page is available.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}$"
+            }
+          ]
+        }
+      },
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "title": "Map a source concept",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]
