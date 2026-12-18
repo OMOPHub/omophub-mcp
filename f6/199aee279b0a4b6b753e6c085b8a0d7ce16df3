@@ -1,0 +1,23 @@
+test/transports/http.test.ts
+  s_c7e9bd656f030b::t_4f85b21d737511 174-185
+src/transports/oauth.ts
+  s_c7e9bd656f030b::t_46a1fe5b0fc941 178-182
+test/transports/hosted-oauth.test.ts
+  s_c7e9bd656f030b::t_4f85b21d737511 87-93,102-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f6199aee279b0a4b6b753e6c085b8a0d7ce16df3",
+  "prompts": {},
+  "sessions": {
+    "s_c7e9bd656f030b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
