@@ -26,6 +26,7 @@ import type { OmopHubClient } from '../../src/client/api.js';
 import { startHttpTransport } from '../../src/transports/http.js';
 import {
   acceptsMcpAudience,
+  HttpOAuthError,
   httpOAuthFromEnv,
   preloadSigningKey,
 } from '../../src/transports/oauth.js';
@@ -124,7 +125,7 @@ describe('HTTP Transport', () => {
     expect(body.status).toBe('ok');
   });
 
-  it('challenges unauthenticated OAuth requests before SDK dispatch and serves resource metadata', async () => {
+  it('keeps OAuth challenges and resource metadata limited to vocabulary access', async () => {
     const issuer = 'https://issuer.example.test/api/auth';
     const resource = 'https://mcp.example.test/mcp';
     const oauth = httpOAuthFromEnv({
@@ -134,6 +135,7 @@ describe('HTTP Transport', () => {
       OMOPHUB_OAUTH_CLIENT_ID: 'fixture',
       OMOPHUB_OAUTH_CLIENT_SECRET: 'fixture',
     });
+    if (!oauth) throw new Error('Expected hosted OAuth');
     const factory = createMockServerFactory();
     server = await startHttpTransport(factory, createMockClient(), 0, { oauth, host: '127.0.0.1' });
     const address = server.address();
@@ -170,6 +172,14 @@ describe('HTTP Transport', () => {
       expect(stale.status).toBe(401);
       expect(stale.headers.get('www-authenticate')).toBe(response.headers.get('www-authenticate'));
     }
+    vi.spyOn(oauth, 'authorize').mockRejectedValueOnce(new HttpOAuthError(403));
+    const forbidden = await fetch(new URL('/mcp', base), {
+      headers: { Authorization: 'Bearer fixture' },
+    });
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers.get('www-authenticate')).toBe(
+      `${oauth.challenge}, error="insufficient_scope", scope="vocabulary:read"`,
+    );
     expect(factory).not.toHaveBeenCalled();
     for (const path of [
       '/.well-known/oauth-protected-resource/mcp',
@@ -180,7 +190,7 @@ describe('HTTP Transport', () => {
       expect(await metadata.json()).toEqual({
         resource,
         authorization_servers: [issuer],
-        scopes_supported: ['vocabulary:read', 'offline_access'],
+        scopes_supported: ['vocabulary:read'],
       });
     }
   });
