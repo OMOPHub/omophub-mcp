@@ -89,6 +89,8 @@ it('accepts offline access alongside read access without expanding tool permissi
   upstream.mockResolvedValueOnce(new Response(null, { status: 204 }));
   const { auth } = await oauth.authorize(await sign({ scope: 'vocabulary:read offline_access' }));
   expect(auth.scopes).toEqual(['vocabulary:read']);
+  expect(upstream).toHaveBeenCalledTimes(1);
+  expect(String(upstream.mock.calls[0]?.[0])).toBe('https://api.internal.test/internal/mcp/grant');
 });
 
 it('checks grant ownership, session binding and scopes before contacting the vocabulary API', async () => {
