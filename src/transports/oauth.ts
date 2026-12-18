@@ -175,6 +175,7 @@ export function httpOAuthFromEnv(env: NodeJS.ProcessEnv = process.env) {
   const challenge = `Bearer resource_metadata="${new URL(metadataPath, resource).href}"`;
   return {
     metadataPath,
+    // The issuer advertises offline_access for renewal. MCP reads require only vocabulary:read.
     metadata: { resource, authorization_servers: [issuer], scopes_supported: [scope] },
     challenge,
     preloadSigningKey: (expected: JWK) => preloadSigningKey(keys, expected),

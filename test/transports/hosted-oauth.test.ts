@@ -84,6 +84,15 @@ it('authorizes a signed grant for one vocabulary read and rechecks that grant af
   expect(reads).toBe(1);
 });
 
+it('accepts offline access alongside read access without expanding tool permissions', async () => {
+  const { oauth, sign, upstream } = await signedFixture(serviceEnv);
+  upstream.mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const { auth } = await oauth.authorize(await sign({ scope: 'vocabulary:read offline_access' }));
+  expect(auth.scopes).toEqual(['vocabulary:read']);
+  expect(upstream).toHaveBeenCalledTimes(1);
+  expect(String(upstream.mock.calls[0]?.[0])).toBe('https://api.internal.test/internal/mcp/grant');
+});
+
 it('checks grant ownership, session binding and scopes before contacting the vocabulary API', async () => {
   const { oauth, sign, upstream } = await signedFixture(serviceEnv);
   await expect(
@@ -92,9 +101,9 @@ it('checks grant ownership, session binding and scopes before contacting the voc
   await expect(oauth.authorize(await sign(), 'different-grant')).rejects.toMatchObject({
     status: 401,
   });
-  await expect(oauth.authorize(await sign({ scope: 'openid' }))).rejects.toMatchObject({
-    status: 403,
-  });
+  for (const scope of ['openid', 'offline_access']) {
+    await expect(oauth.authorize(await sign({ scope }))).rejects.toMatchObject({ status: 403 });
+  }
   expect(upstream).not.toHaveBeenCalled();
 });
 
