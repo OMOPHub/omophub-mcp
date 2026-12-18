@@ -171,12 +171,18 @@ describe('HTTP Transport', () => {
       expect(stale.headers.get('www-authenticate')).toBe(response.headers.get('www-authenticate'));
     }
     expect(factory).not.toHaveBeenCalled();
-    const metadata = await fetch(new URL('/.well-known/oauth-protected-resource/mcp', base));
-    expect(await metadata.json()).toEqual({
-      resource,
-      authorization_servers: [issuer],
-      scopes_supported: ['vocabulary:read'],
-    });
+    for (const path of [
+      '/.well-known/oauth-protected-resource/mcp',
+      '/.well-known/oauth-protected-resource',
+    ]) {
+      const metadata = await fetch(new URL(path, base));
+      expect(metadata.status).toBe(200);
+      expect(await metadata.json()).toEqual({
+        resource,
+        authorization_servers: [issuer],
+        scopes_supported: ['vocabulary:read', 'offline_access'],
+      });
+    }
   });
 
   it('returns 404 for unknown paths', async () => {
