@@ -24,11 +24,23 @@ Send only a terminology code or term. Keep patient records and identifiers out o
 
 ## Check a historical mapping
 
-> For a FHIR Condition, resolve the ICD-10-CM coding A05.1 using OMOP release 2024.2 and Coding.version "ICD10CM FY2025 code descriptions". Which standard OMOP concept, CDM table and release identifiers does OMOPHub return?
+> For a FHIR Condition, resolve the Coding with system http://hl7.org/fhir/sid/icd-10-cm and code A05.1 using OMOP release 2024.2 and Coding.version "ICD10CM FY2025 code descriptions". Use exact mode. Which standard OMOP concept, CDM table and release identifiers does OMOPHub return?
 
 A release selects the OMOP vocabulary snapshot. A source edition identifies the coding system version within that snapshot. You can also supply a release date such as `20240830` or an ID such as `omop-v20240830`. A CodeableConcept can carry a separate edition on each coding.
 
-Check the returned release, date and FHIR ID before comparing mappings. If an edition is rejected, check the exact edition for that release. If a release is missing or archived, choose an available one. A client showing an older tool definition may need to refresh before it can request a release.
+Check the returned release, date and FHIR ID before comparing mappings. If an edition is rejected, check the exact edition for that release. If the requested release is missing or archived, stop and ask the user which available release to use before another lookup. Never switch to the default release automatically. A client showing an older tool definition may need to refresh before it can request a release.
+
+Exact mode disables semantic fallback. A source code can still map to a different standard code. If there is no match, keep the result unmapped.
+
+## Compare codings or look up a term
+
+> Resolve a FHIR Condition CodeableConcept with SNOMED CT codes 73211009 and 44054006. Use exact mode and contextual selection. Which coding was selected, why, and what hierarchy evidence was available?
+
+Contextual selection weighs the available mappings, resource type and verified hierarchy. Report the reason returned by OMOPHub. The result can include alternatives or no match.
+
+> Resolve the text-only CodeableConcept “type 2 diabetes mellitus” in legacy mode. Is the result a semantic candidate?
+
+For a text-only lookup, supply a standalone term without patient details. If you need an exact result, supply a coding system and code.
 
 ## What the plugin includes
 
