@@ -15,18 +15,35 @@ import {
 
 interface FhirResolution {
   vocabulary_id: string | null;
-  source_concept: { concept_id: number; concept_name: string; vocabulary_id: string };
-  standard_concept: { concept_id: number; concept_name: string; vocabulary_id: string };
+  source_concept: {
+    concept_id: number;
+    concept_name: string;
+    vocabulary_id: string;
+  };
+  standard_concept: {
+    concept_id: number;
+    concept_name: string;
+    vocabulary_id: string;
+  };
   // Value concept for composite source concepts decomposed via `Maps to value`
   // (HL7 FHIR-to-OMOP IG Value-as-Concept pattern).
-  value_as_concept?: { concept_id: number; concept_name: string; vocabulary_id: string };
+  value_as_concept?: {
+    concept_id: number;
+    concept_name: string;
+    vocabulary_id: string;
+  };
   value_target_field?: string;
+  resolution_reason?: string;
   mapping_type: string;
   target_table: string | null;
   domain_resource_alignment: string;
   similarity_score?: number;
   mapping_quality?: string;
-  recommendations?: Array<{ concept_id: number; concept_name: string; relationship_id: string }>;
+  recommendations?: Array<{
+    concept_id: number;
+    concept_name: string;
+    relationship_id: string;
+  }>;
   // Set when a FHIR administrative code resolved via an IG ConceptMap.
   concept_map_id?: string;
   mapping_note?: string;
@@ -39,6 +56,7 @@ interface FhirResolveResponse {
 
 interface FhirCodeableConceptResponse {
   input: Record<string, unknown>;
+  selection?: { reason: string; hierarchy: string };
   best_match: FhirResolveResponse | null;
   alternatives: FhirResolveResponse[];
   unresolved: Array<Record<string, unknown>>;
@@ -106,6 +124,7 @@ function formatResolution(res: FhirResolution): string {
     `Vocabulary: ${res.vocabulary_id ?? 'N/A'} | Type: ${res.mapping_type}`,
     `Target table: ${res.target_table ?? 'unknown'} | Alignment: ${res.domain_resource_alignment}`,
   ];
+  if (res.resolution_reason) lines.push(`Resolution reason: ${res.resolution_reason}`);
   if (res.similarity_score !== undefined) {
     lines.push(`Similarity: ${res.similarity_score.toFixed(2)}`);
   }
@@ -162,6 +181,10 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         include_quality: codingFlag.describe(
           'Include mapping quality signal (high/medium/low/manual_review)',
         ),
+        resolution_mode: z
+          .enum(['legacy', 'exact'])
+          .optional()
+          .describe('Use exact to disable semantic fallback.'),
         on_unmapped: z
           .enum(['error', 'sentinel'])
           .or(omittedCodingArgument)
@@ -185,6 +208,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         if (params.resource_type) body.resource_type = params.resource_type;
         if (params.include_recommendations) body.include_recommendations = true;
         if (params.include_quality) body.include_quality = true;
+        if (params.resolution_mode) body.resolution_mode = params.resolution_mode;
         if (params.on_unmapped) body.on_unmapped = params.on_unmapped;
 
         const response = await rc.post<FhirResolveResponse>('/fhir/resolve', body, 'fhir_resolve');
@@ -212,9 +236,15 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
       ...readOnlyTool('Resolve a FHIR CodeableConcept'),
       outputSchema: fhirOutput,
       description:
-        'Resolve a FHIR CodeableConcept with multiple codings. Picks the best match per OHDSI vocabulary preference (SNOMED > RxNorm > LOINC > CVX > ICD-10). Falls back to the text field via semantic search if no coding resolves.',
+        'Resolve FHIR codings or text. The default favors user-selected codings and then vocabulary preference. Use contextual selection for clinical alignment and specificity. Exact mode disables semantic search.',
       inputSchema: {
         vocab_release: releaseInput,
+        selection_policy: z
+          .enum(['legacy', 'contextual'])
+          .optional()
+          .describe(
+            'Use contextual to prefer mapped results, clinical context and verified descendants.',
+          ),
         coding: z
           .array(
             z.object({
@@ -225,10 +255,11 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
               user_selected: z
                 .boolean()
                 .optional()
-                .describe('FHIR Coding.userSelected — wins over vocabulary preference when set'),
+                .describe(
+                  'FHIR Coding.userSelected. Breaks ties after clinical ranking in contextual mode.',
+                ),
             }),
           )
-          .min(1)
           .max(20)
           .describe('Array of FHIR Coding entries from the CodeableConcept'),
         text: z
@@ -239,6 +270,10 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         resource_type: z.string().max(500).optional().describe('FHIR resource type'),
         include_recommendations: z.boolean().optional().default(false),
         include_quality: z.boolean().optional().default(false),
+        resolution_mode: z
+          .enum(['legacy', 'exact'])
+          .optional()
+          .describe('Use exact to disable semantic fallback.'),
         on_unmapped: z
           .enum(['error', 'sentinel'])
           .optional()
@@ -251,12 +286,24 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
       if (containsRecordFields(params)) return recordInputError();
       try {
         const rc = resolveClient(extra, client);
+        if (!params.coding.length && !params.text?.trim()) {
+          return formattedResult(
+            'Provide at least one coding or text.',
+            JSON.stringify({
+              success: false,
+              error: { code: 'missing_input', message: 'Provide at least one coding or text.' },
+            }),
+            true,
+          );
+        }
         const body: Record<string, unknown> = { coding: params.coding };
+        if (params.selection_policy) body.selection_policy = params.selection_policy;
         if (params.text) body.text = params.text;
         if (params.vocab_release) body.vocab_release = params.vocab_release;
         if (params.resource_type) body.resource_type = params.resource_type;
         if (params.include_recommendations) body.include_recommendations = true;
         if (params.include_quality) body.include_quality = true;
+        if (params.resolution_mode) body.resolution_mode = params.resolution_mode;
         if (params.on_unmapped) body.on_unmapped = params.on_unmapped;
 
         const response = await rc.post<FhirCodeableConceptResponse>(
@@ -269,7 +316,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         const altCount = response.data?.alternatives?.length ?? 0;
         let text: string;
         if (!best) {
-          text = 'No resolution found — all codings failed to resolve';
+          text = 'No resolution found for the supplied coding or text.';
         } else if (best.standard_concept.concept_id === 0) {
           // concept_id 0 is the OMOP "no matching concept" sentinel (from
           // on_unmapped: 'sentinel') — surface it as unmapped rather than
@@ -283,6 +330,10 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
             `Target table: ${best.target_table ?? 'unknown'} | Alternatives: ${altCount}`;
         }
 
+        const selection = response.data?.selection;
+        if (selection)
+          text += `\nSelection: ${selection.reason} (hierarchy: ${selection.hierarchy})`;
+        if (best?.resolution_reason) text += `\nResolution reason: ${best.resolution_reason}`;
         return {
           structuredContent: { ...response },
           content: [
