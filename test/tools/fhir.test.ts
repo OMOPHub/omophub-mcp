@@ -178,6 +178,29 @@ describe('FHIR tools', () => {
     },
   );
 
+  it('points to the nested coding version for a CodeableConcept edition mismatch', async () => {
+    const server = createMockServer();
+    const client = createMockClient();
+    registerFhirTools(server as never, client as never);
+    client.post.mockRejectedValueOnce(
+      new OmopHubApiError(
+        400,
+        'Code system version is unavailable in the selected vocabulary release',
+        '/fhir/resolve-codeable-concept',
+        { code: 'validation_error' },
+      ),
+    );
+    const output = await server.tools.get('fhir_resolve_codeable_concept')!({
+      coding: [{ code: 'A05.1', version: 'wrong-edition' }],
+      vocab_release: '2024.2',
+    });
+    expect(output.isError).toBe(true);
+    expect(JSON.parse(output.content[1].text)).toMatchObject({
+      status: 400,
+      field: 'coding[].version',
+    });
+  });
+
   it('registers both FHIR tools', () => {
     const server = createMockServer();
     const client = createMockClient();

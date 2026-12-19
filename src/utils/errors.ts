@@ -112,11 +112,18 @@ export function formatErrorForMcp(
       if (
         error.status === 400 &&
         error.info.code === 'validation_error' &&
-        error.message === 'Code system version unavailable in selected vocabulary release.'
+        // The resolver currently shares validation_error across all invalid inputs.
+        /^code system version (?:is )?unavailable in (?:the )?selected vocabulary release[.]?$/i.test(
+          error.message.trim(),
+        )
       ) {
         return {
           text: 'The source Coding.version does not match the selected OMOP release. Check the source edition and vocab_release.',
-          json: JSON.stringify({ error_code: 'INVALID_INPUT', status: 400, field: 'version' }),
+          json: JSON.stringify({
+            error_code: 'INVALID_INPUT',
+            status: 400,
+            field: toolName === 'fhir_resolve' ? 'version' : 'coding[].version',
+          }),
         };
       }
     }
