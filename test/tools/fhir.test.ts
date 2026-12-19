@@ -494,7 +494,10 @@ describe('FHIR tools', () => {
       expect(body.include_recommendations).toBe(true);
     });
 
-    it('handles null best_match gracefully', async () => {
+    it.each([
+      { coding: [{ system: 'http://loinc.org', code: '99999-9' }] },
+      { coding: [], text: 'unmatched example' },
+    ])('handles null best_match gracefully for %j', async (input) => {
       const server = createMockServer();
       const client = createMockClient();
       client.post.mockResolvedValueOnce({
@@ -505,11 +508,10 @@ describe('FHIR tools', () => {
       registerFhirTools(server as never, client as never);
       const handler = server.tools.get('fhir_resolve_codeable_concept')!;
 
-      const result = await handler({
-        coding: [{ system: 'http://loinc.org', code: '99999-9' }],
-      });
-
-      expect(result.content[0].text).toContain('No resolution found');
+      const result = await handler(input);
+      expect(result.content[0].text).toContain(
+        'No resolution found for the supplied coding or text.',
+      );
     });
 
     it('presents a concept_id 0 best_match as unmapped, not a best match', async () => {
@@ -602,4 +604,44 @@ it('reports selection evidence in both text and structured output', async () => 
   expect(output.structuredContent.data.selection).toEqual(selection);
   expect(output.content[0].text).toContain('more_specific');
   expect(output.content[0].text).toContain('verified');
+});
+
+it('rejects empty or blank CodeableConcept input before calling the API', async () => {
+  const server = createMockServer();
+  const client = createMockClient();
+  registerFhirTools(server as never, client as never);
+  const resolve = server.tools.get('fhir_resolve_codeable_concept')!;
+  for (const text of [undefined, '   ']) {
+    const result = await resolve({ coding: [], text });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('Provide at least one coding or text');
+    expect(JSON.parse(result.content[1].text).error.code).toBe('missing_input');
+  }
+  expect(client.post).not.toHaveBeenCalled();
+});
+
+it('forwards a text-only CodeableConcept and reports the resolution reason in both tools', async () => {
+  const server = createMockServer();
+  const client = createMockClient();
+  registerFhirTools(server as never, client as never);
+  const match = {
+    ...SNOMED_RESOLVE_RESPONSE.data,
+    resolution: {
+      ...SNOMED_RESOLVE_RESPONSE.data.resolution,
+      resolution_reason: 'semantic_candidate',
+    },
+  };
+  client.post.mockResolvedValueOnce({ success: true, data: match });
+  const single = await server.tools.get('fhir_resolve')!({ display: 'diabetes' });
+  expect(single.content[0].text).toContain('Resolution reason: semantic_candidate');
+  client.post.mockResolvedValueOnce({
+    success: true,
+    data: { ...CODEABLE_CONCEPT_RESPONSE.data, best_match: match },
+  });
+  const input = { coding: [], text: 'diabetes', resolution_mode: 'legacy' };
+  const tool = 'fhir_resolve_codeable_concept';
+  const concept = await server.tools.get(tool)!(input);
+  expect(client.post).toHaveBeenLastCalledWith('/fhir/resolve/codeable-concept', input, tool);
+  expect(concept.content[0].text).toContain('Resolution reason: semantic_candidate');
+  expect(concept.structuredContent.data.best_match).toEqual(match);
 });

@@ -316,7 +316,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         const altCount = response.data?.alternatives?.length ?? 0;
         let text: string;
         if (!best) {
-          text = 'No resolution found — all codings failed to resolve';
+          text = 'No resolution found for the supplied coding or text.';
         } else if (best.standard_concept.concept_id === 0) {
           // concept_id 0 is the OMOP "no matching concept" sentinel (from
           // on_unmapped: 'sentinel') — surface it as unmapped rather than
