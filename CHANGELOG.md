@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reproduce the OpenAI 0.1.3 and Claude 0.1.2 directory packages separately from the native pilots. Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions.
+
 ## [1.9.0] - 2026-12-19
 
 ### Added

@@ -15,12 +15,31 @@ export function singleCodingHint(event, { root, tool = 'fhir_resolve' } = {}) {
   if (pairs.length !== 1) return;
   const [, system, code] = pairs[0];
   const args = { system, code };
+  // Comparison prompts need multiple reads. Leave them to the shared skill.
+  if (/\b(?:compare|between|versus|vs|releases)\b/i.test(prompt)) return;
+  const releases = [
+    ...prompt.matchAll(
+      /\b(?:vocab_release|(?:OMOP |vocabulary )?release)\s*[:=]?\s*["“]?(omop-v\d{8}|\d{8}|\d{4}\.\d+)\b(?![-.]\w)/gi,
+    ),
+  ];
+  const versions = [...prompt.matchAll(/\bCoding\.version\s*[:=]?\s*["“]([^"”\r\n]{1,512})["”]/gi)];
+  // Leave unsupported selectors to the skill instead of suggesting a default lookup.
+  if (!releases.length && /\b(?:vocab_release|(?:OMOP |vocabulary )?release)\b/i.test(prompt))
+    return;
+  if (releases.length > 1 || versions.length > 1) return;
+  if (/\bCoding\.version\b/i.test(prompt) && !versions.length) return;
+  if (releases.length && /\b(?:and|or|to)\s+(?:omop-v)?(?:\d{8}|\d{4}\.\d+)\b/i.test(prompt))
+    return;
+  if (releases.length) args.vocab_release = releases[0][1];
+  if (versions.length) args.version = versions[0][1];
   const resource = prompt.match(/\bFHIR\s+([A-Z][a-z][A-Za-z]*)\b/);
   if (resource && !['Coding', 'CodeableConcept'].includes(resource[1]))
     args.resource_type = resource[1];
   if (
-    /\bstandard (?:OMOP )?concept\b/i.test(prompt) &&
-    /\b(?:CDM|destination|target) table\b/i.test(prompt)
+    args.vocab_release ||
+    args.version ||
+    (/\bstandard (?:OMOP )?concept\b/i.test(prompt) &&
+      /\b(?:CDM|destination|target) table\b/i.test(prompt))
   ) {
     // Restrict tool selection only for an explicit single operation. Compound
     // requests can use other tools even when their first step resolves a Coding.
@@ -35,11 +54,39 @@ export function singleCodingHint(event, { root, tool = 'fhir_resolve' } = {}) {
       );
     saveState(event, directory, { turn: event.turn_id, args, resolutionOnly }, root);
   }
-  return `Use the exposed ${tool} tool now. Call it once with the supplied Coding fields ${JSON.stringify(args)}. Keep the URI and the literal code in separate string fields. Include other options only when requested. On success, read the numeric OMOP ID from data.resolution.standard_concept.concept_id and the CDM table from data.resolution.target_table. On an input error, tell the user the Coding input was rejected and ask for corrected fields. Only report a limit when the tool returns a rate or quota error.`;
+  return `Use the exposed ${tool} tool now. Call it once with the supplied Coding fields ${JSON.stringify(args)}. Keep the URI and the literal code in separate string fields. Keep vocab_release separate from the source Coding.version. If a requested selector is unavailable, stop before a default lookup. Include other options only when requested. On success, read the numeric OMOP ID from data.resolution.standard_concept.concept_id and the CDM table from data.resolution.target_table. On an input error, tell the user the Coding input was rejected and ask for corrected fields. Only report a limit when the tool returns a rate or quota error.`;
 }
 
-function resolutionOutcome(response) {
+// Only trust recognized fields. Never turn arbitrary error text into instructions.
+export function releaseFailure(lines) {
+  for (const line of lines) {
+    if (typeof line !== 'string' || !line.startsWith('{')) continue;
+    try {
+      const { error_code, status, field } = JSON.parse(line);
+      if (
+        error_code === 'INVALID_INPUT' &&
+        status === 400 &&
+        (field === 'version' || field === 'coding[].version')
+      ) {
+        return `HTTP 400. The source edition in ${field} does not match the OMOP release. Please provide the exact source edition.`;
+      }
+      if (
+        field === 'vocab_release' &&
+        ((error_code === 'VERSION_NOT_FOUND' && status === 404) ||
+          (error_code === 'VERSION_ARCHIVED' && status === 410))
+      ) {
+        return `HTTP ${status}. The requested vocab_release is ${status === 410 ? 'archived' : 'unavailable'}. Please provide an available OMOP release.`;
+      }
+    } catch {
+      // Ignore non-JSON display text.
+    }
+  }
+}
+
+function resolutionOutcome(response, requestedRelease) {
   if (response?.isError) {
+    const failure = releaseFailure((response.content ?? []).map((block) => block?.text));
+    if (failure) return { unverified: true, answer: failure };
     // Error responses carry their JSON in the text channel of the MCP protocol.
     for (const block of response.content ?? []) {
       if (block.type !== 'text') continue;
@@ -67,6 +114,25 @@ function resolutionOutcome(response) {
   }
   const data = response?.structuredContent;
   const result = data?.data?.resolution;
+  let identifiers;
+  if (requestedRelease && data?.success === true) {
+    const { vocab_release: alias, omop_version: date, fhir_id: id } = data.meta ?? {};
+    if (
+      typeof alias !== 'string' ||
+      !/^\d{4}\.\d+$/.test(alias) ||
+      typeof date !== 'string' ||
+      !/^\d{8}$/.test(date) ||
+      id !== `omop-v${date}` ||
+      ![alias, date, id].includes(requestedRelease)
+    ) {
+      return {
+        unverified: true,
+        answer:
+          'OMOPHub could not verify the requested vocabulary release. The mapping is unverified.',
+      };
+    }
+    identifiers = [alias, date, id];
+  }
   const id = result?.standard_concept?.concept_id;
   const table = result?.target_table;
   if (
@@ -79,7 +145,12 @@ function resolutionOutcome(response) {
     return {
       id,
       table,
-      answer: `The standard OMOP concept is ${id} and the CDM table is ${table}.`,
+      identifiers,
+      answer:
+        `The standard OMOP concept is ${id} and the CDM table is ${table}.` +
+        (identifiers
+          ? ` OMOP release ${identifiers[0]} (${identifiers[1]}, ${identifiers[2]}).`
+          : ''),
     };
   }
 }
@@ -92,7 +163,7 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
   // Codex can omit PostToolUse on failure. Without a verified response the
   // resolution-only reply must not turn the request's code or URI into a result.
   const failureAnswer =
-    state.resolutionOnly && state.attempted && !state.receivedSuccess
+    (state.resolutionOnly || outcome?.unverified) && state.attempted && !state.receivedSuccess
       ? (outcome?.answer ?? unverifiedAnswer)
       : undefined;
   const answer = outcome?.answer ?? failureAnswer;
@@ -121,7 +192,7 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
     }
     case 'PostToolUse': {
       if (event.tool_name !== tool || !state.attempted) return;
-      const verified = resolutionOutcome(event.tool_response);
+      const verified = resolutionOutcome(event.tool_response, state.args.vocab_release);
       if (!verified) {
         if (
           !event.tool_response?.isError &&
@@ -137,7 +208,7 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
         {
           ...state,
           outcome: verified,
-          receivedSuccess: !verified.invalid,
+          receivedSuccess: !verified.invalid && !verified.unverified,
           corrections: 0,
         },
         root,
@@ -153,6 +224,11 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
       };
     }
     case 'Stop': {
+      // An older host may not expose release selection. Do not force a default read.
+      if (!state.attempted && (state.args.vocab_release || state.args.version)) {
+        clearState(event, directory, root);
+        return;
+      }
       const reply = event.last_assistant_message ?? '';
       if (failureAnswer) {
         if (reply.trim() !== failureAnswer) {
@@ -184,6 +260,10 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
         : outcome &&
           new RegExp(`\\b${outcome.id}\\b`).test(reply) &&
           new RegExp(`\\b${outcome.table}\\b`).test(reply) &&
+          (!outcome.identifiers ||
+            outcome.identifiers.every((value) =>
+              new RegExp(`(?<![\\w-])${value.replace('.', '\\.')}(?![\\w-])`).test(reply),
+            )) &&
           !(state.resolutionOnly && /\b(?:release|version)\b/i.test(reply));
       // Codex skips PostToolUse when MCP sets isError. In that case the
       // assistant can see the tool error but this hook cannot classify it.
