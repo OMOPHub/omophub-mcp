@@ -1,6 +1,7 @@
 import { clearState, readState, saveState } from './review-state.mjs';
 
 const directory = 'omophub-coding';
+const maxCorrections = 3;
 const unverifiedAnswer = 'OMOPHub could not verify a concept or CDM table for this Coding.';
 // A standalone Coding has one system and one literal code. Leave compound
 // requests and CodeableConcept arrays to the shared skill.
@@ -232,13 +233,15 @@ export function reviewCoding(
     case 'Stop': {
       const reply = event.last_assistant_message ?? '';
       // A host can lack selector fields without emitting a tool event. In that case
-      // allow only an explicit non-result, never a claim from an unverified lookup.
+      // request an explicit non-result within the usual correction budget.
       if (!state.attempted && (state.args.vocab_release || state.args.version)) {
         const unavailable =
           'OMOPHub could not verify this Coding with the requested release or edition.';
         const reconnect =
           'OMOPHub terminology access is unavailable. Reconnect OMOPHub in this client and approve access, then retry the lookup.';
-        if (![unavailable, reconnect].includes(reply.trim())) {
+        const corrections = state.corrections ?? 0;
+        if (![unavailable, reconnect].includes(reply.trim()) && corrections < maxCorrections) {
+          saveState(event, directory, { ...state, corrections: corrections + 1 }, root);
           return {
             decision: 'block',
             reason: `If the tool supports the requested fields, use it now. ${call} Never substitute a default lookup. If the selectors are unavailable, reply exactly with:\n${unavailable}\nIf disconnected, reply exactly with:\n${reconnect}`,
@@ -292,7 +295,7 @@ export function reviewCoding(
             'Read the last fhir_resolve response already in context. Quote its specific result or error in your final answer. For INVALID_INPUT (HTTP 400), state that the Coding input was invalid and which field needs correction if supplied. A 429 has its own tool message. Do not make another call.',
         };
       }
-      if (!complete && (outcome || !state.attempted) && (state.corrections ?? 0) < 3) {
+      if (!complete && (outcome || !state.attempted) && (state.corrections ?? 0) < maxCorrections) {
         saveState(event, directory, { ...state, corrections: (state.corrections ?? 0) + 1 }, root);
         return {
           decision: 'block',

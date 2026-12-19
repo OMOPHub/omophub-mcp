@@ -344,3 +344,16 @@ it.each(hosts)('%s blocks an unverified claim when the host lacks release fields
   expect(hook('Stop', { last_assistant_message: `${fallback} ${reply}` }).decision).toBe('block');
   expect(hook('Stop', { last_assistant_message: fallback })).toBe('');
 });
+
+it.each(hosts)('%s limits pre-lookup Stop corrections and clears the turn', (host) => {
+  const hook = reviewer('no-lookup-limit', host);
+  const prompt = manifest('openai', 'plugin.json').extensions['com.openai'].review.test_cases
+    .positive[4].prompt;
+  hook('UserPromptSubmit', { prompt });
+  const reply = { last_assistant_message: 'The requested selector is unavailable.' };
+  for (let n = 0; n < 3; n++) expect(hook('Stop', reply).decision).toBe('block');
+  expect(hook('Stop', reply)).toBe('');
+  expect(hook('Stop', reply)).toBe('');
+  hook('UserPromptSubmit', { prompt });
+  expect(hook('Stop', reply).decision).toBe('block');
+});
