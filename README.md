@@ -282,6 +282,12 @@ docker run -i -e OMOPHUB_API_KEY=oh_your_key_here omophub/omophub-mcp --transpor
 **Explore a concept →** `explore_concept`
 > "Give me everything about SNOMED concept 201826"
 
+Both FHIR tools accept an optional `vocab_release` such as `2024.2`,
+`20240830` or `omop-v20240830`. Set `version` on the single coding or each
+CodeableConcept coding only when you know its exact source edition. A mismatch
+returns an error. Read `meta.vocab_release`, `meta.omop_version` and `meta.fhir_id`
+in the structured response to confirm which release served the request.
+
 **FHIR-to-OMOP resolution →** `fhir_resolve`
 > "Resolve FHIR SNOMED code 44054006 to OMOP — what table does it go in?"
 
@@ -331,7 +337,7 @@ In **HTTP mode**, the health endpoint is available at `/health` on the same port
 ```bash
 npx @omophub/omophub-mcp --transport=http --port=3100
 curl http://localhost:3100/health
-# → {"status":"ok","version":"1.7.1","uptime_seconds":42}
+# → {"status":"ok","version":"1.8.0","uptime_seconds":42}
 ```
 
 In **stdio mode**, use `--health-port` for a standalone health endpoint:

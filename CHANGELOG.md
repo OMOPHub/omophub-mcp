@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-19
+
+### Added
+
+- Both FHIR tools accept `vocab_release` and the coding's source `version`. Text and structured results report the release alias, OMOP date and FHIR instance ID.
+
+### Fixed
+
+- The tools distinguish unavailable releases and source edition mismatches from missing concepts and identify the field to correct.
+
+### Also included since 1.7.1
+
+- MCP clients receive descriptive tool titles and numeric input bounds. The registry manifest supports local installation and hosted connections.
+- The OpenAI plugin requests token renewal. Hosted discovery keeps vocabulary access separate from the authorization server’s optional offline access scope. This release also includes the Microsoft 365 Copilot pilot files.
+
 ## [1.7.1] - 2026-12-12
 
 ### Security

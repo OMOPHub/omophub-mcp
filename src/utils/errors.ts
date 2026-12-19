@@ -95,6 +95,31 @@ export function formatErrorForMcp(
   toolName: string,
 ): { text: string; json: string } {
   if (error instanceof OmopHubApiError) {
+    if (toolName === 'fhir_resolve' || toolName === 'fhir_resolve_codeable_concept') {
+      const unavailable =
+        (error.status === 404 && error.info.code === 'version_not_found') ||
+        (error.status === 410 && error.info.code === 'version_archived');
+      if (unavailable) {
+        return {
+          text: 'The requested OMOP vocabulary release is unavailable. Check vocab_release before retrying.',
+          json: JSON.stringify({
+            error_code: error.status === 410 ? 'VERSION_ARCHIVED' : 'VERSION_NOT_FOUND',
+            status: error.status,
+            field: 'vocab_release',
+          }),
+        };
+      }
+      if (
+        error.status === 400 &&
+        error.info.code === 'validation_error' &&
+        error.message === 'Code system version unavailable in selected vocabulary release.'
+      ) {
+        return {
+          text: 'The source Coding.version does not match the selected OMOP release. Check the source edition and vocab_release.',
+          json: JSON.stringify({ error_code: 'INVALID_INPUT', status: 400, field: 'version' }),
+        };
+      }
+    }
     switch (error.status) {
       case 400: {
         const invalidCode = toolName === 'fhir_resolve' && error.info.invalidCodeCharacters;

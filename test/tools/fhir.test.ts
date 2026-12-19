@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { registerFhirTools } from '../../src/tools/fhir.js';
+import { OmopHubApiError } from '../../src/utils/errors.js';
 import { createMockClient, createMockServer } from '../helpers/mock-server.js';
 
 // -- Fixtures ----------------------------------------------------------------
@@ -106,6 +107,76 @@ describe('FHIR tools', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+
+  it('preserves release and Coding.version through both schemas and reports the served release', async () => {
+    const server = createMockServer();
+    const client = createMockClient();
+    registerFhirTools(server as never, client as never);
+    const coding = {
+      system: 'http://snomed.info/sct',
+      code: '44054006',
+      version: 'native-edition',
+    };
+    const meta = { vocab_release: '2025.2', omop_version: '20250827', fhir_id: 'omop-v20250827' };
+    for (const [name, endpoint, input, data] of [
+      ['fhir_resolve', '/fhir/resolve', coding, SNOMED_RESOLVE_RESPONSE.data],
+      [
+        'fhir_resolve_codeable_concept',
+        '/fhir/resolve/codeable-concept',
+        { coding: [coding] },
+        CODEABLE_CONCEPT_RESPONSE.data,
+      ],
+    ] as const) {
+      const config = server.registerTool.mock.calls.find(([id]) => id === name)![1];
+      const schema = z.object(config.inputSchema as z.ZodRawShape);
+      expect(schema.safeParse({ ...input, vocab_release: ' ' }).success).toBe(false);
+      const params = { ...input, vocab_release: '20250827' };
+      client.post.mockResolvedValueOnce({ success: true, data, meta });
+      const result = await server.tools.get(name)!(schema.parse(params));
+      expect(client.post).toHaveBeenCalledWith(endpoint, params, name);
+      expect(result.structuredContent.meta).toEqual(meta);
+      expect(result.content[0].text).toContain('OMOP release 2025.2 (20250827, omop-v20250827)');
+    }
+  });
+
+  it('treats literal null version arguments from hosts as omitted', () => {
+    const server = createMockServer();
+    registerFhirTools(server as never, createMockClient() as never);
+    const config = server.registerTool.mock.calls.find(([id]) => id === 'fhir_resolve')![1];
+    const schema = z.object(config.inputSchema as z.ZodRawShape);
+    const parsed = schema.parse({ code: '44054006', version: 'null', vocab_release: 'null' });
+    expect(parsed.version).toBeUndefined();
+    expect(parsed.vocab_release).toBeUndefined();
+  });
+
+  it.each([
+    [404, 'version_not_found', 'Vocabulary release not found.', 'vocab_release'],
+    [410, 'version_archived', 'Vocabulary release has been archived.', 'vocab_release'],
+    [
+      400,
+      'validation_error',
+      'Code system version unavailable in selected vocabulary release.',
+      'version',
+    ],
+  ] as const)(
+    'reports release errors without suggesting a different concept (%i)',
+    async (status, code, message, field) => {
+      const server = createMockServer();
+      const client = createMockClient();
+      registerFhirTools(server as never, client as never);
+      client.post.mockRejectedValueOnce(
+        new OmopHubApiError(status, message, '/fhir/resolve', { code }),
+      );
+      const output = await server.tools.get('fhir_resolve')!({
+        code: 'A05.1',
+        vocab_release: '2024.2',
+      });
+      expect(output.isError).toBe(true);
+      expect(JSON.parse(output.content[1].text)).toMatchObject({ status, field });
+      expect(output.content[0].text).not.toContain('search_concepts');
+      expect(client.post).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('registers both FHIR tools', () => {
     const server = createMockServer();

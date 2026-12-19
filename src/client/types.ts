@@ -12,6 +12,8 @@ export interface ApiResponse<T> {
   data: T;
   meta?: {
     vocab_release?: string;
+    omop_version?: string;
+    fhir_id?: string;
     pagination?: PaginationMeta;
     execution_time_ms?: number;
     version?: string;
