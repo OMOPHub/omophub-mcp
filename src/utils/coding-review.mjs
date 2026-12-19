@@ -33,10 +33,25 @@ export function singleCodingHint(event, { root, tool = 'fhir_resolve' } = {}) {
     return;
   if (releases.length) args.vocab_release = releases[0][1];
   if (versions.length) args.version = versions[0][1];
+  // Keep edition labels out of the mode check. Leave mixed or negated
+  // instructions to the skill instead of guessing the requested mode.
+  const instructions = prompt.replace(/["“][^"”\r\n]*["”]/g, '');
+  if (/\blegacy\b/i.test(instructions)) return;
+  if (/\b(?:exact (?:mode|resolution)|semantic fallback)\b/i.test(instructions)) {
+    if (/\b(?:not|never|avoid|don['’]t)\b/i.test(instructions)) return;
+    if (
+      !/\b(?:use exact (?:mode|resolution)|(?:without|disable|no) semantic fallback)\b/i.test(
+        instructions,
+      )
+    )
+      return;
+    args.resolution_mode = 'exact';
+  }
   const resource = prompt.match(/\bFHIR\s+([A-Z][a-z][A-Za-z]*)\b/);
   if (resource && !['Coding', 'CodeableConcept'].includes(resource[1]))
     args.resource_type = resource[1];
   if (
+    args.resolution_mode ||
     args.vocab_release ||
     args.version ||
     (/\bstandard (?:OMOP )?concept\b/i.test(prompt) &&
@@ -55,7 +70,7 @@ export function singleCodingHint(event, { root, tool = 'fhir_resolve' } = {}) {
       );
     saveState(event, directory, { turn: event.turn_id, args, resolutionOnly }, root);
   }
-  return `Use the exposed ${tool} tool now. Call it once with the supplied Coding fields ${JSON.stringify(args)}. Keep the URI and the literal code in separate string fields. Keep vocab_release separate from the source Coding.version. If a requested selector is unavailable, stop before a default lookup. Include other options only when requested. On success, read the numeric OMOP ID from data.resolution.standard_concept.concept_id and the CDM table from data.resolution.target_table. On an input error, tell the user the Coding input was rejected and ask for corrected fields. Only report a limit when the tool returns a rate or quota error.`;
+  return `Use the exposed ${tool} tool now. Call it once with the supplied Coding fields ${JSON.stringify(args)}. Keep the URI and the literal code in separate string fields. Keep vocab_release separate from the source Coding.version. If a requested mode or selector is unavailable, stop before a default lookup. Include other options only when requested. On success, read the numeric OMOP ID from data.resolution.standard_concept.concept_id and the CDM table from data.resolution.target_table. On an input error, tell the user the Coding input was rejected and ask for corrected fields. Only report a limit when the tool returns a rate or quota error.`;
 }
 
 // Only trust recognized fields. Never turn arbitrary error text into instructions.
@@ -234,9 +249,11 @@ export function reviewCoding(
       const reply = event.last_assistant_message ?? '';
       // A host can lack selector fields without emitting a tool event. In that case
       // request an explicit non-result within the usual correction budget.
-      if (!state.attempted && (state.args.vocab_release || state.args.version)) {
-        const unavailable =
-          'OMOPHub could not verify this Coding with the requested release or edition.';
+      if (
+        !state.attempted &&
+        (state.args.vocab_release || state.args.version || state.args.resolution_mode)
+      ) {
+        const unavailable = 'OMOPHub could not verify this Coding with the requested settings.';
         const reconnect =
           'OMOPHub terminology access is unavailable. Reconnect OMOPHub in this client and approve access, then retry the lookup.';
         const corrections = state.corrections ?? 0;

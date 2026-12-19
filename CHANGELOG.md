@@ -4,7 +4,8 @@
 
 ### Changed
 
-- Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
+- OpenAI 0.1.4 and Claude 0.1.3 support exact FHIR resolution, contextual selection, selection evidence and text-only CodeableConcept requests with MCP 1.9.0.
+- Native Codex 0.1.4 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
 - Align plugin sources with OpenAI 0.1.3 and Claude 0.1.2, clarify mapping quota handling, and declare the Claude directory icon.
 
 ## [1.9.0] - 2026-12-19

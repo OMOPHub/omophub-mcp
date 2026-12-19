@@ -2,12 +2,23 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createServer } from '../src/server.js';
+import { createMockClient } from './helpers/mock-server.js';
 
 const root = mkdtempSync(join(tmpdir(), 'omophub-plugins-'));
 const bundle = (host: string) => join(root, 'build/plugins', host, 'omophub');
 const read = (host: string, file: string) => readFileSync(join(bundle(host), file), 'utf8');
 const manifest = (host: string, file: string) => JSON.parse(read(host, file));
+
+function listFiles(dir: string) {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+}
 
 beforeAll(() => {
   for (const file of ['scripts/build-plugins.py', 'plugins', 'src/utils', 'skills', 'LICENSE']) {
@@ -19,12 +30,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 it('keeps the Claude directory package separate from the local hooks', () => {
   const host = 'claude-directory';
-  const files = readdirSync(bundle(host), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) =>
-      relative(bundle(host), join(entry.parentPath, entry.name)).split(sep).join('/'),
-    );
-  expect(files.sort()).toEqual([
+  const files = listFiles(bundle(host));
+  expect(files).toEqual([
     '.claude-plugin/plugin.json',
     '.mcp.json',
     'LICENSE',
@@ -34,7 +41,7 @@ it('keeps the Claude directory package separate from the local hooks', () => {
   ]);
   const path = '.claude-plugin/plugin.json';
   expect(manifest(host, path)).toEqual(manifest('claude', path));
-  expect(manifest(host, path).version).toBe('0.1.2');
+  expect(manifest(host, path).version).toBe('0.1.3');
   const icon = manifest(host, path).icon;
   expect(icon).toBe('./assets/icon.png');
   for (const target of [host, 'claude']) {
@@ -84,6 +91,11 @@ it('ships the same FHIR selector and reporting guidance in all bundles', () => {
     'meta.vocab_release',
     'meta.omop_version',
     'meta.fhir_id',
+    'resolution_reason',
+    'data.selection.reason',
+    'data.selection.hierarchy',
+    'semantic_candidate',
+    'user_selected',
   ]) {
     expect(skill).toContain(field);
   }
@@ -94,7 +106,7 @@ it('ships the same FHIR selector and reporting guidance in all bundles', () => {
     skill.split(section)[1],
   );
   const openai = manifest('openai', 'plugin.json');
-  expect(openai.version).toBe('0.1.3');
+  expect(openai.version).toBe('0.1.4');
   const cases = openai.extensions['com.openai'].review.test_cases;
   expect(cases.positive).toHaveLength(5);
   expect(cases.negative).toHaveLength(3);
@@ -121,6 +133,7 @@ const args = {
   code: 'A05.1',
   resource_type: 'Condition',
   version: 'ICD10CM FY2025 code descriptions',
+  resolution_mode: 'exact',
 };
 const meta = { vocab_release: '2024.2', omop_version: '20240830', fhir_id: 'omop-v20240830' };
 const hosts = ['codex', 'claude'] as const;
@@ -160,9 +173,12 @@ it.each(hosts.flatMap((host) => Object.values(meta).map((release) => ({ host, re
     const hint = hook('UserPromptSubmit', { prompt }).hookSpecificOutput.additionalContext;
     expect(hint).toContain(release);
     expect(hint).toContain(args.version);
-    const input = { ...args, vocab_release: release, resolution_mode: 'exact' };
+    expect(hint).toContain('"resolution_mode":"exact"');
+    const input = { ...args, vocab_release: release };
     for (const tool_input of [
       args,
+      { ...input, resolution_mode: undefined },
+      { ...input, resolution_mode: 'legacy' },
       { ...input, version: release },
       { ...input, vocab_release: '2026.2' },
     ]) {
@@ -339,7 +355,7 @@ it.each(hosts)('%s blocks an unverified claim when the host lacks release fields
   expect(hook('PreToolUse', { tool_input: args }).hookSpecificOutput.permissionDecision).toBe(
     'deny',
   );
-  const fallback = 'OMOPHub could not verify this Coding with the requested release or edition.';
+  const fallback = 'OMOPHub could not verify this Coding with the requested settings.';
   expect(stop.reason).toContain(fallback);
   expect(hook('Stop', { last_assistant_message: `${fallback} ${reply}` }).decision).toBe('block');
   expect(hook('Stop', { last_assistant_message: fallback })).toBe('');
@@ -357,3 +373,136 @@ it.each(hosts)('%s limits pre-lookup Stop corrections and clears the turn', (hos
   hook('UserPromptSubmit', { prompt });
   expect(hook('Stop', reply).decision).toBe('block');
 });
+
+// Exercise the examples in the actual directory archives with a local MCP client.
+// Only the vocabulary API is mocked. No host account or network is required.
+it.each([
+  ['openai', 'openai', 'plugin.json', 'mcp.json'],
+  ['claude', 'claude-directory', '.claude-plugin/plugin.json', '.mcp.json'],
+])(
+  '%s ships a hook-free archive with executable MCP 1.9 FHIR examples',
+  async (name, host, plugin, config) => {
+    const zip = join(root, 'build/plugins', `omophub-${name}.zip`);
+    const extracted = join(root, 'archives', name);
+    execFileSync('python3', ['-m', 'zipfile', '-e', zip, extracted]);
+    const files = [
+      plugin,
+      config,
+      'skills/omophub/SKILL.md',
+      'README.md',
+      'assets/icon.png',
+      'LICENSE',
+    ];
+    expect(listFiles(extracted)).toEqual(files.sort());
+    for (const file of files) {
+      expect(readFileSync(join(extracted, file))).toEqual(readFileSync(join(bundle(host), file)));
+    }
+    const skill = readFileSync(join(extracted, 'skills/omophub/SKILL.md'), 'utf8');
+    const examples = [...skill.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, example]) =>
+      JSON.parse(example),
+    );
+    const [singleInput, contextual, textOnly] = examples;
+    expect(examples).toHaveLength(3);
+    expect(singleInput).toEqual({ ...args, vocab_release: '2024.2' });
+    expect(contextual).toEqual({
+      coding: ['73211009', '44054006'].map((code) => ({ system: 'http://snomed.info/sct', code })),
+      resource_type: 'Condition',
+      resolution_mode: 'exact',
+      selection_policy: 'contextual',
+    });
+    expect(textOnly).toEqual({
+      coding: [],
+      text: 'type 2 diabetes mellitus',
+      resolution_mode: 'legacy',
+    });
+    const api = createMockClient();
+    const server = createServer(api as never, 'http');
+    const client = new Client({ name, version: manifest(host, plugin).version });
+    const [left, right] = InMemoryTransport.createLinkedPair();
+    await server.connect(left);
+    try {
+      await client.connect(right);
+      const { tools } = await client.listTools();
+      expect(tools).toHaveLength(11);
+      expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
+      const codingTool = 'fhir_resolve';
+      const conceptTool = 'fhir_resolve_codeable_concept';
+      for (const tool of [codingTool, conceptTool]) {
+        const fields = tools.find((t) => t.name === tool)?.inputSchema.properties;
+        expect(fields).toHaveProperty('resolution_mode');
+        if (tool === conceptTool) expect(fields).toHaveProperty('selection_policy');
+        else expect(fields).not.toHaveProperty('selection_policy');
+      }
+      const match = (concept_id: number, resolution_reason: string, vocabulary_id = 'SNOMED') => ({
+        resolution: {
+          source_concept: { vocabulary_id },
+          standard_concept: { concept_id, concept_name: 'Fixture concept' },
+          target_table: 'condition_occurrence',
+          resolution_reason,
+          mapping_type: resolution_reason,
+          domain_resource_alignment: 'aligned',
+        },
+      });
+      const selection = { reason: 'more_specific', hierarchy: 'verified' };
+      const cases = [
+        [codingTool, singleInput, match(607203, 'mapped', 'ICD10CM'), 'Resolution reason: mapped'],
+        [
+          conceptTool,
+          contextual,
+          { best_match: match(201826, 'direct'), selection, alternatives: [match(1, 'direct')] },
+          'Selection: more_specific (hierarchy: verified)',
+        ],
+        [
+          conceptTool,
+          textOnly,
+          { best_match: match(201826, 'semantic_candidate') },
+          'Resolution reason: semantic_candidate',
+        ],
+      ] as const;
+      for (const [tool, input, data, summary] of cases) {
+        const response = { success: true, data, meta };
+        api.post.mockResolvedValueOnce(response);
+        const result = await client.callTool({ name: tool, arguments: input });
+        expect(result.isError).toBeFalsy();
+        expect(result.structuredContent).toEqual(response);
+        expect(result.content).toContainEqual({
+          type: 'text',
+          text: expect.stringContaining(summary),
+        });
+        expect(api.post).toHaveBeenLastCalledWith(
+          tool === codingTool ? '/fhir/resolve' : '/fhir/resolve/codeable-concept',
+          input,
+          tool,
+        );
+      }
+      const blank = await client.callTool({
+        name: conceptTool,
+        arguments: { coding: [], text: ' ' },
+      });
+      expect(blank.isError).toBe(true);
+      expect(api.post).toHaveBeenCalledTimes(3);
+      expect(api.request).not.toHaveBeenCalled();
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  },
+);
+
+it.each(hosts)(
+  '%s preserves the default mode for a release lookup and respects negated instructions',
+  (host) => {
+    const hook = reviewer('mode-selection', host);
+    const prompt = manifest('openai', 'plugin.json').extensions['com.openai'].review.test_cases
+      .positive[4].prompt;
+    const ordinary = prompt.replace('Use exact mode. ', '');
+    const hint = hook('UserPromptSubmit', { prompt: ordinary }).hookSpecificOutput
+      .additionalContext;
+    expect(hint).not.toContain('resolution_mode');
+    for (const instruction of ['Do not use exact mode.', 'Do not disable semantic fallback.']) {
+      expect(
+        hook('UserPromptSubmit', { prompt: prompt.replace('Use exact mode.', instruction) }),
+      ).toBe('');
+    }
+  },
+);
