@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
+- Align plugin sources with OpenAI 0.1.3 and Claude 0.1.2, clarify mapping quota handling, and declare the Claude directory icon.
+
 ## [1.9.0] - 2026-12-19
 
 ### Added

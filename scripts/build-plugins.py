@@ -15,11 +15,13 @@ common = {
 }
 layouts = {
     "openai": {
+        **common,
         "plugin.json": "plugins/openai/plugin.json",
         "mcp.json": "plugins/openai/mcp.json",
         "README.md": "plugins/openai/README.md",
     },
     "codex": {
+        **common,
         ".codex-plugin/plugin.json": "plugins/codex/.codex-plugin/plugin.json",
         ".mcp.json": "plugins/codex/mcp.json",
         "hooks/hooks.json": "plugins/codex/hooks/hooks.json",
@@ -40,7 +42,17 @@ layouts = {
         "hooks/terminology-scope.mjs": "src/utils/terminology-scope.mjs",
         "hooks/record-fields.mjs": "src/utils/record-fields.mjs",
     },
+    # The published Claude directory source intentionally excludes local review hooks.
+    "claude-directory": {
+        ".claude-plugin/plugin.json": "plugins/claude/.claude-plugin/plugin.json",
+        "assets/icon.png": "plugins/assets/icon.png",
+        ".mcp.json": "plugins/claude/mcp.json",
+        "README.md": "plugins/claude/directory/README.md",
+        "skills/omophub/SKILL.md": "plugins/claude/directory/SKILL.md",
+        "LICENSE": "LICENSE",
+    },
     "claude": {
+        **common,
         "README.md": "plugins/claude/README.md",
         ".claude-plugin/plugin.json": "plugins/claude/.claude-plugin/plugin.json",
         ".mcp.json": "plugins/claude/mcp.json",
@@ -82,7 +94,7 @@ with TemporaryDirectory() as temp:
     stage = Path(temp)
     for host, manifests in layouts.items():
         bundle = stage / host / "omophub"
-        for target, source in {**common, **manifests}.items():
+        for target, source in manifests.items():
             path = bundle / target
             path.parent.mkdir(parents=True, exist_ok=True)
             copyfile(root / source, path)
@@ -91,7 +103,7 @@ with TemporaryDirectory() as temp:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
     with ZipFile(stage / "omophub-openai.zip", "w") as archive:
-        for name in sorted({**common, **layouts["openai"]}):
+        for name in sorted(layouts["openai"]):
             entry = ZipInfo(name)
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, (stage / "openai/omophub" / name).read_bytes(), ZIP_DEFLATED)

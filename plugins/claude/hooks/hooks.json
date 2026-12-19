@@ -100,7 +100,7 @@
         ]
       },
       {
-        "matcher": "^mcp__plugin_omophub_omophub__fhir_resolve$",
+        "matcher": "^mcp__plugin_omophub_omophub__fhir_resolve(_codeable_concept)?$",
         "hooks": [
           {
             "type": "command",
@@ -125,6 +125,15 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/claude-mapping.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_omophub_omophub__fhir_resolve(_codeable_concept)?$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/claude-coding.mjs\""
           }
         ]
       }
