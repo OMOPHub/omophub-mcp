@@ -1,11 +1,12 @@
 {
   "name": "omophub",
   "description": "Find and map medical codes for diagnoses, lab tests and medications. Look up SNOMED CT, ICD-10-CM, LOINC and RxNorm terms.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "OMOPHub"
   },
   "homepage": "https://omophub.com",
+  "privacyPolicyUrl": "https://omophub.com/privacy-policy",
   "repository": "https://github.com/OMOPHub/omophub-mcp",
   "license": "MIT",
   "displayName": "OMOPHub Medical Terminology",
