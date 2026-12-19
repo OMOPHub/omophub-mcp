@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { OmopHubClient } from '../client/api.js';
 import { resolveClient } from '../client/resolve.js';
+import type { ApiResponse } from '../client/types.js';
 import { formatErrorForMcp } from '../utils/errors.js';
 import {
   booleanArgument,
@@ -52,6 +53,42 @@ const codingText = z
   .optional();
 const codingFlag = booleanArgument.or(omittedCodingArgument).default(false);
 
+const releaseInput = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .transform((value) => (value === 'null' ? undefined : value))
+  .optional()
+  .describe(
+    'OMOP vocabulary release alias, YYYYMMDD date or omop-vYYYYMMDD ID. Omit for the default release.',
+  );
+const codingVersion = z
+  .string()
+  .trim()
+  .min(1)
+  .max(512)
+  .transform((value) => (value === 'null' ? undefined : value))
+  .optional()
+  .describe('Exact Coding.version of this source terminology within the selected release.');
+const fhirOutput = z.looseObject({
+  success: z.boolean(),
+  data: terminologyRecord.optional(),
+  meta: z
+    .looseObject({
+      vocab_release: z.string().optional(),
+      omop_version: z.string().optional(),
+      fhir_id: z.string().optional(),
+    })
+    .optional(),
+});
+
+function withRelease(text: string, meta: ApiResponse<unknown>['meta']): string {
+  if (!meta?.vocab_release) return text;
+  const details = [meta.omop_version, meta.fhir_id].filter(Boolean).join(', ');
+  return `${text}\nOMOP release ${meta.vocab_release}${details ? ` (${details})` : ''}`;
+}
+
 function formatResolution(res: FhirResolution): string {
   // concept_id 0 is the OMOP "no matching concept" sentinel — surface it as
   // unmapped rather than presenting it as a successful resolution.
@@ -100,10 +137,12 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
     'fhir_resolve',
     {
       ...readOnlyTool('Resolve a FHIR coding'),
-      outputSchema: z.looseObject({ success: z.boolean(), data: terminologyRecord.optional() }),
+      outputSchema: fhirOutput,
       description:
         "Resolve one FHIR Coding with separate system and code fields to its OMOP standard concept and CDM target table. Supports text-only input via semantic search fallback and optional Phoebe recommendations. Examples: system='http://snomed.info/sct' code='44054006' for Type 2 diabetes, or display='heart attack' for text-only resolution.",
       inputSchema: {
+        vocab_release: releaseInput,
+        version: codingVersion,
         system: codingText.describe(
           'FHIR code system URI (e.g. http://snomed.info/sct, http://loinc.org)',
         ),
@@ -137,10 +176,12 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
       try {
         const rc = resolveClient(extra, client);
         const body: Record<string, unknown> = {};
+        if (params.version) body.version = params.version;
         if (params.system) body.system = params.system;
         if (params.code) body.code = params.code;
         if (params.display) body.display = params.display;
         if (params.vocabulary_id) body.vocabulary_id = params.vocabulary_id;
+        if (params.vocab_release) body.vocab_release = params.vocab_release;
         if (params.resource_type) body.resource_type = params.resource_type;
         if (params.include_recommendations) body.include_recommendations = true;
         if (params.include_quality) body.include_quality = true;
@@ -154,7 +195,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         return {
           structuredContent: { ...response },
           content: [
-            { type: 'text' as const, text },
+            { type: 'text' as const, text: withRelease(text, response.meta) },
             { type: 'text' as const, text: JSON.stringify(response, null, 2) },
           ],
         };
@@ -169,13 +210,15 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
     'fhir_resolve_codeable_concept',
     {
       ...readOnlyTool('Resolve a FHIR CodeableConcept'),
-      outputSchema: z.looseObject({ success: z.boolean(), data: terminologyRecord.optional() }),
+      outputSchema: fhirOutput,
       description:
         'Resolve a FHIR CodeableConcept with multiple codings. Picks the best match per OHDSI vocabulary preference (SNOMED > RxNorm > LOINC > CVX > ICD-10). Falls back to the text field via semantic search if no coding resolves.',
       inputSchema: {
+        vocab_release: releaseInput,
         coding: z
           .array(
             z.object({
+              version: codingVersion,
               system: z.string().max(500).trim().min(1).describe('FHIR code system URI'),
               code: z.string().max(500).trim().min(1).describe('Code value'),
               display: z.string().max(500).optional().describe('Display text'),
@@ -210,6 +253,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         const rc = resolveClient(extra, client);
         const body: Record<string, unknown> = { coding: params.coding };
         if (params.text) body.text = params.text;
+        if (params.vocab_release) body.vocab_release = params.vocab_release;
         if (params.resource_type) body.resource_type = params.resource_type;
         if (params.include_recommendations) body.include_recommendations = true;
         if (params.include_quality) body.include_quality = true;
@@ -242,7 +286,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         return {
           structuredContent: { ...response },
           content: [
-            { type: 'text' as const, text },
+            { type: 'text' as const, text: withRelease(text, response.meta) },
             { type: 'text' as const, text: JSON.stringify(response, null, 2) },
           ],
         };
