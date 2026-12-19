@@ -1,0 +1,21 @@
+src/utils/errors.ts
+  s_027c2343523788::t_aebc153ac3872e 115-118,122-126
+test/tools/fhir.test.ts
+  s_027c2343523788::t_a5f2da1d4eb6a9 181-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21840b639ae2f45706dafd171934f5fdf3c73cab",
+  "prompts": {},
+  "sessions": {
+    "s_027c2343523788": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a289e3-2081-7f60-9c62-eea7f125067f",
+        "model": "unknown"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
