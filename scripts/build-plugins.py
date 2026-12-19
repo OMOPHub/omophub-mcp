@@ -45,7 +45,7 @@ layouts = {
     # The published Claude directory source intentionally excludes local review hooks.
     "claude-directory": {
         ".claude-plugin/plugin.json": "plugins/claude/.claude-plugin/plugin.json",
-        "assets/icon.png": "plugins/assets/icon.png",
+        ".claude-plugin/icon.png": "plugins/assets/icon.png",
         ".mcp.json": "plugins/claude/mcp.json",
         "README.md": "plugins/claude/directory/README.md",
         "skills/omophub/SKILL.md": "plugins/claude/directory/SKILL.md",
@@ -97,7 +97,13 @@ with TemporaryDirectory() as temp:
         for target, source in manifests.items():
             path = bundle / target
             path.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(root / source, path)
+            if host == "claude-directory" and target == ".claude-plugin/plugin.json":
+                # Claude requires updates to retain the live icon at its implicit path.
+                manifest = json.loads((root / source).read_text(encoding="utf-8"))
+                manifest.pop("icon", None)
+                path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            else:
+                copyfile(root / source, path)
     for relative, catalog in catalogs.items():
         path = stage / relative
         path.parent.mkdir(parents=True, exist_ok=True)

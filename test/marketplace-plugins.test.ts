@@ -32,23 +32,21 @@ it('keeps the Claude directory package separate from the local hooks', () => {
   const host = 'claude-directory';
   const files = listFiles(bundle(host));
   expect(files).toEqual([
+    '.claude-plugin/icon.png',
     '.claude-plugin/plugin.json',
     '.mcp.json',
     'LICENSE',
     'README.md',
-    'assets/icon.png',
     'skills/omophub/SKILL.md',
   ]);
   const path = '.claude-plugin/plugin.json';
-  expect(manifest(host, path)).toEqual(manifest('claude', path));
+  const { icon, ...directoryManifest } = manifest('claude', path);
+  expect(manifest(host, path)).toEqual(directoryManifest);
   expect(manifest(host, path).version).toBe('0.1.3');
-  const icon = manifest(host, path).icon;
   expect(icon).toBe('./assets/icon.png');
-  for (const target of [host, 'claude']) {
-    expect(readFileSync(join(bundle(target), icon))).toEqual(
-      readFileSync('plugins/assets/icon.png'),
-    );
-  }
+  const image = readFileSync('plugins/assets/icon.png');
+  expect(readFileSync(join(bundle('claude'), icon))).toEqual(image);
+  expect(readFileSync(join(bundle(host), '.claude-plugin/icon.png'))).toEqual(image);
 });
 
 it.each(['claude', 'claude-directory', 'codex', 'openai'])(
@@ -390,7 +388,7 @@ it.each([
       config,
       'skills/omophub/SKILL.md',
       'README.md',
-      'assets/icon.png',
+      name === 'claude' ? '.claude-plugin/icon.png' : 'assets/icon.png',
       'LICENSE',
     ];
     expect(listFiles(extracted)).toEqual(files.sort());
