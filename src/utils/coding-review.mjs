@@ -155,7 +155,10 @@ function resolutionOutcome(response, requestedRelease) {
   }
 }
 
-export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' } = {}) {
+export function reviewCoding(
+  event,
+  { root, tool = 'mcp__omophub__fhir_resolve', releaseError } = {},
+) {
   const state = readState(event, directory, root);
   if (!state) return;
   const call = `Call fhir_resolve with the supplied fields ${JSON.stringify(state.args)}. Keep the system and code separate.`;
@@ -190,9 +193,12 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
       saveState(event, directory, { ...state, attempted: true }, root);
       break;
     }
+    case 'PostToolUseFailure':
     case 'PostToolUse': {
       if (event.tool_name !== tool || !state.attempted) return;
-      const verified = resolutionOutcome(event.tool_response, state.args.vocab_release);
+      const verified = releaseError
+        ? { unverified: true, answer: releaseError }
+        : resolutionOutcome(event.tool_response, state.args.vocab_release);
       if (!verified) {
         if (
           !event.tool_response?.isError &&
@@ -215,7 +221,7 @@ export function reviewCoding(event, { root, tool = 'mcp__omophub__fhir_resolve' 
       );
       return {
         hookSpecificOutput: {
-          hookEventName: 'PostToolUse',
+          hookEventName: event.hook_event_name,
           additionalContext:
             state.resolutionOnly && verified.id
               ? `Return only this verified concept and table:\n${verified.answer}`

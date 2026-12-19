@@ -1,6 +1,5 @@
 import { runClaudeReview } from './claude-review.mjs';
 import { releaseFailure, reviewCoding, singleCodingHint } from './coding-review.mjs';
-import { clearState } from './review-state.mjs';
 
 const directory = 'omophub-coding';
 const tool = 'mcp__plugin_omophub_omophub__fhir_resolve';
@@ -19,13 +18,16 @@ function reviewResult(event, options) {
           ? releaseFailure(response.content.map((block) => block?.text))
           : undefined;
     if (failure) {
-      if (event.tool_name === tool) clearState(event, directory, options.root);
-      return {
-        hookSpecificOutput: {
-          hookEventName: name,
-          additionalContext: `${failure} Stop here. Do not retry without the requested selectors.`,
-        },
-      };
+      // A tracked Coding must keep its failed attempt until Stop so a retry
+      // cannot silently drop the release. Other calls only need the hint.
+      return (
+        reviewCoding(event, { ...options, releaseError: failure }) ?? {
+          hookSpecificOutput: {
+            hookEventName: name,
+            additionalContext: `${failure} Stop here. Do not retry without the requested selectors.`,
+          },
+        }
+      );
     }
     if (name === 'PostToolUse' && response?.success === true)
       event.tool_response = { structuredContent: response };

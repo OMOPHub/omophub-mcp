@@ -191,6 +191,43 @@ it.each([
 );
 
 it.each([
+  ['codex', 'PostToolUse'],
+  ['claude', 'PostToolUse'],
+  ['claude', 'PostToolUseFailure'],
+] as const)('%s preserves a pinned lookup failure across %s', (host, event) => {
+  const hook = reviewer(`release-error-${host}-${event}`, host);
+  const prompt = manifest('openai', 'plugin.json').extensions['com.openai'].review.test_cases
+    .positive[4].prompt;
+  hook('UserPromptSubmit', { prompt });
+  const tool_input = { ...args, vocab_release: '2024.2' };
+  expect(hook('PreToolUse', { tool_input })).toBe('');
+  const text = JSON.stringify({
+    status: 410,
+    error_code: 'VERSION_ARCHIVED',
+    field: 'vocab_release',
+  });
+  const envelope = { isError: true, content: [{ type: 'text', text }] };
+  const errorEvent =
+    event === 'PostToolUseFailure'
+      ? { error: `Untrusted display text\n${text}` }
+      : { tool_response: host === 'claude' ? JSON.stringify(envelope) : envelope };
+  const result = hook(event, errorEvent).hookSpecificOutput;
+  expect(result.hookEventName).toBe(event);
+  expect(result.additionalContext).toContain('410');
+  expect(result.additionalContext).not.toContain('Untrusted display text');
+  expect(hook('PreToolUse', { tool_input: args })?.hookSpecificOutput?.permissionDecision).toBe(
+    'deny',
+  );
+  const stop = hook('Stop', { last_assistant_message: '607203 condition_occurrence' });
+  expect(stop.decision).toBe('block');
+  expect(stop.reason).toContain('410');
+  const correction = stop.reason.split('\n').at(-1);
+  expect(hook('Stop', { last_assistant_message: correction })).toBe('');
+  hook('UserPromptSubmit', { prompt });
+  expect(hook('PreToolUse', { tool_input })).toBe('');
+});
+
+it.each([
   [400, 'INVALID_INPUT', 'version'],
   [404, 'VERSION_NOT_FOUND', 'vocab_release'],
   [410, 'VERSION_ARCHIVED', 'vocab_release'],
