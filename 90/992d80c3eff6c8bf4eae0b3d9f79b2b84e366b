@@ -1,0 +1,31 @@
+test/transports/http.test.ts
+  s_a7afb2b350ae4d::t_557dabeb068622 29,175-182
+  s_c7e9bd656f030b::t_bc42c8fcc64086 128,138
+  s_c7e9bd656f030b::t_d3369af21f54d8 193
+src/transports/oauth.ts
+  s_a7afb2b350ae4d::t_557dabeb068622 178-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90992d80c3eff6c8bf4eae0b3d9f79b2b84e366b",
+  "prompts": {},
+  "sessions": {
+    "s_a7afb2b350ae4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "unknown"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    },
+    "s_c7e9bd656f030b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1f403-9f2e-7f12-9b06-d829ddb3acb8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "alex-omophub <alex@omophub.com>"
+    }
+  }
+}
