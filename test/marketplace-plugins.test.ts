@@ -25,17 +25,38 @@ it('keeps the Claude directory package separate from the local hooks', () => {
       relative(bundle(host), join(entry.parentPath, entry.name)).split(sep).join('/'),
     );
   expect(files.sort()).toEqual([
-    '.claude-plugin/icon.png',
     '.claude-plugin/plugin.json',
     '.mcp.json',
     'LICENSE',
     'README.md',
+    'assets/icon.png',
     'skills/omophub/SKILL.md',
   ]);
   const path = '.claude-plugin/plugin.json';
   expect(manifest(host, path)).toEqual(manifest('claude', path));
   expect(manifest(host, path).version).toBe('0.1.2');
+  const icon = manifest(host, path).icon;
+  expect(icon).toBe('./assets/icon.png');
+  for (const target of [host, 'claude']) {
+    expect(readFileSync(join(bundle(target), icon))).toEqual(
+      readFileSync('plugins/assets/icon.png'),
+    );
+  }
 });
+
+it.each(['claude', 'claude-directory', 'codex', 'openai'])(
+  '%s documents complete Coding inputs and requires an explicit replacement release',
+  (host) => {
+    const readme = read(host, 'README.md');
+    expect(readme).toContain('system http://hl7.org/fhir/sid/icd-10-cm and code A05.1');
+    expect(readme).toContain('ask the user which available release to use');
+    const skill = read(host, 'skills/omophub/SKILL.md');
+    const [general, fhir] = skill.split('## Resolve FHIR terminology');
+    expect(general).toContain('pass `on_monthly_limit: "return_source"`');
+    expect(general).toContain('Respect restricted vocabulary access');
+    expect(fhir).toContain('only if the tool identifies it');
+  },
+);
 
 it('aligns native Codex with the OpenAI release and preserves local entry points', () => {
   const codex = manifest('codex', '.codex-plugin/plugin.json');
@@ -304,12 +325,22 @@ it.each(
   },
 );
 
-it('does not force a lookup if a host lacks the release fields', () => {
-  const hook = reviewer('old-server');
+it.each(hosts)('%s blocks an unverified claim when the host lacks release fields', (host) => {
+  const hook = reviewer('old-server', host);
   const prompt = manifest('openai', 'plugin.json').extensions['com.openai'].review.test_cases
     .positive[4].prompt;
   hook('UserPromptSubmit', { prompt });
-  expect(
-    hook('Stop', { last_assistant_message: 'This host cannot select the requested release.' }),
-  ).toBe('');
+  const reply = '607203 condition_occurrence 2024.2 20240830 omop-v20240830';
+  const stop = hook('Stop', { last_assistant_message: reply });
+  expect(stop.decision).toBe('block');
+  expect(stop.reason).toContain('fhir_resolve');
+  expect(stop.reason).toContain('2024.2');
+  expect(stop.reason).toContain(args.version);
+  expect(hook('PreToolUse', { tool_input: args }).hookSpecificOutput.permissionDecision).toBe(
+    'deny',
+  );
+  const fallback = 'OMOPHub could not verify this Coding with the requested release or edition.';
+  expect(stop.reason).toContain(fallback);
+  expect(hook('Stop', { last_assistant_message: `${fallback} ${reply}` }).decision).toBe('block');
+  expect(hook('Stop', { last_assistant_message: fallback })).toBe('');
 });

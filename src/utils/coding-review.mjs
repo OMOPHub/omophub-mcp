@@ -230,12 +230,23 @@ export function reviewCoding(
       };
     }
     case 'Stop': {
-      // An older host may not expose release selection. Do not force a default read.
+      const reply = event.last_assistant_message ?? '';
+      // A host can lack selector fields without emitting a tool event. In that case
+      // allow only an explicit non-result, never a claim from an unverified lookup.
       if (!state.attempted && (state.args.vocab_release || state.args.version)) {
+        const unavailable =
+          'OMOPHub could not verify this Coding with the requested release or edition.';
+        const reconnect =
+          'OMOPHub terminology access is unavailable. Reconnect OMOPHub in this client and approve access, then retry the lookup.';
+        if (![unavailable, reconnect].includes(reply.trim())) {
+          return {
+            decision: 'block',
+            reason: `If the tool supports the requested fields, use it now. ${call} Never substitute a default lookup. If the selectors are unavailable, reply exactly with:\n${unavailable}\nIf disconnected, reply exactly with:\n${reconnect}`,
+          };
+        }
         clearState(event, directory, root);
         return;
       }
-      const reply = event.last_assistant_message ?? '';
       if (failureAnswer) {
         if (reply.trim() !== failureAnswer) {
           return {

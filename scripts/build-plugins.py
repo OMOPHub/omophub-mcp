@@ -45,7 +45,7 @@ layouts = {
     # The published Claude directory source intentionally excludes local review hooks.
     "claude-directory": {
         ".claude-plugin/plugin.json": "plugins/claude/.claude-plugin/plugin.json",
-        ".claude-plugin/icon.png": "plugins/assets/icon.png",
+        "assets/icon.png": "plugins/assets/icon.png",
         ".mcp.json": "plugins/claude/mcp.json",
         "README.md": "plugins/claude/directory/README.md",
         "skills/omophub/SKILL.md": "plugins/claude/directory/SKILL.md",

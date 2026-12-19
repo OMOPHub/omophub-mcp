@@ -6,6 +6,7 @@
     "name": "OMOPHub"
   },
   "homepage": "https://omophub.com",
+  "icon": "./assets/icon.png",
   "privacyPolicyUrl": "https://omophub.com/privacy-policy",
   "repository": "https://github.com/OMOPHub/omophub-mcp",
   "license": "MIT",

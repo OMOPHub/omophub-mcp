@@ -4,14 +4,24 @@ These packages connect to the hosted service using OAuth. Plugin versions are in
 
 Run `npm run build:plugins` with Python 3 from the MCP checkout. The build writes the following outputs under `build/plugins/` and creates local marketplace catalogs for the two native pilots.
 
-| Package | Version | Output | Local review hooks |
+| Package | Base version | Output | Local review hooks |
 | --- | --- | --- | --- |
 | OpenAI directory | 0.1.3 | `omophub-openai.zip` | No |
 | Native Codex | 0.1.3 | `codex/omophub` | Yes |
 | Claude directory | 0.1.2 | `claude-directory/omophub` | No |
 | Claude Code pilot | 0.1.2 | `claude/omophub` | Yes |
 
-The Claude directory build uses its own README and skill under `plugins/claude/directory/`. Compare it with `plugins/omophub` on `feature/claude-directory-source` before updating the directory. Building locally leaves the published sources unchanged.
+The Claude directory build uses the README and skill under `plugins/claude/directory/`, the manifest and MCP settings under `plugins/claude/`, and the shared icon under `plugins/assets/`. The file list is in `scripts/build-plugins.py`. Use a clean build directory when changing the file layout. The builder refuses to overwrite unexpected files.
+
+The current sources include post-release guidance and Claude icon changes. Building locally leaves the published packages unchanged. Bump directory versions before submitting updates. To reproduce the original OpenAI 0.1.3 ZIP and Claude 0.1.2 directory files, use the [release snapshot](https://github.com/OMOPHub/omophub-mcp/tree/bd43afbea5cf3466ee407ef17ce1992f42958121) in a separate directory.
+
+```sh
+snapshot=$(mktemp -d)
+git archive bd43afbea5cf3466ee407ef17ce1992f42958121 | tar -xf - -C "$snapshot"
+(cd "$snapshot" && npm run build:plugins)
+```
+
+Validate the current Claude packages from the MCP checkout.
 
 ```sh
 claude plugin validate --strict --profile directory build/plugins/claude-directory/omophub
@@ -22,7 +32,7 @@ claude plugin validate --strict build/plugins/claude/omophub
 
 > For a FHIR Condition, resolve the Coding with system http://hl7.org/fhir/sid/icd-10-cm and code A05.1 using OMOP release 2024.2 and Coding.version "ICD10CM FY2025 code descriptions". Which standard OMOP concept, CDM table and release identifiers does OMOPHub return?
 
-Pass the OMOP release as `vocab_release` and the source edition as `version`. Verify the concept and table against the result and report the served `meta.vocab_release`, `meta.omop_version` and `meta.fhir_id`. If the release is unavailable, ask for a correction before another lookup.
+Pass the OMOP release as `vocab_release` and the source edition as `version`. Verify the concept and table against the result and report the served `meta.vocab_release`, `meta.omop_version` and `meta.fhir_id`. If the release is unavailable, ask the user which available release to use before another lookup.
 
 ## Local Codex review
 
