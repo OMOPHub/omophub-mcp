@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-19
+
+### Added
+
+- Both FHIR tools accept `resolution_mode="exact"` to disable semantic fallback.
+- The CodeableConcept tool accepts `selection_policy="contextual"` for clinical ranking and can resolve nonblank text with an empty coding list in legacy mode.
+- Results report resolution reasons and selection evidence alongside the served vocabulary release. Existing defaults are unchanged.
+
 ## [1.8.0] - 2026-12-19
 
 ### Added
