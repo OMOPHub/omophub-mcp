@@ -53,7 +53,14 @@ it.each(['claude', 'claude-directory', 'codex', 'openai'])(
   '%s documents complete Coding inputs and requires an explicit replacement release',
   (host) => {
     const readme = read(host, 'README.md');
-    expect(readme).toContain('system http://hl7.org/fhir/sid/icd-10-cm and code A05.1');
+    if (host === 'claude-directory') {
+      expect(readme).toContain('ICD-10-CM coding A05.1');
+      expect(readme).toContain('ICD10CM FY2025 code descriptions');
+      expect(readme).toContain('SNOMED CT codes 73211009 and 44054006');
+      expect(readme).toContain('type 2 diabetes mellitus');
+    } else {
+      expect(readme).toContain('system http://hl7.org/fhir/sid/icd-10-cm and code A05.1');
+    }
     expect(readme).toContain('ask the user which available release to use');
     const skill = read(host, 'skills/omophub/SKILL.md');
     const [general, fhir] = skill.split('## Resolve FHIR terminology');
@@ -100,8 +107,11 @@ it('ships the same FHIR selector and reporting guidance in all bundles', () => {
   expect(read('codex', 'skills/omophub/SKILL.md')).toEqual(skill);
   const section = '## Resolve FHIR terminology';
   expect(skill).toContain(section);
-  expect(read('claude-directory', 'skills/omophub/SKILL.md').split(section)[1]).toEqual(
-    skill.split(section)[1],
+  const directorySkill = read('claude-directory', 'skills/omophub/SKILL.md');
+  // Claude's directory disallows web addresses and fenced examples in updated skills.
+  expect(directorySkill).not.toMatch(/https?:\/\/|```/);
+  expect(directorySkill.split(section)[1].trim()).toEqual(
+    skill.split(section)[1].split('### Example tool arguments')[0].trim(),
   );
   const openai = manifest('openai', 'plugin.json');
   expect(openai.version).toBe('0.1.4');
@@ -378,7 +388,7 @@ it.each([
   ['openai', 'openai', 'plugin.json', 'mcp.json'],
   ['claude', 'claude-directory', '.claude-plugin/plugin.json', '.mcp.json'],
 ])(
-  '%s ships a hook-free archive with executable MCP 1.9 FHIR examples',
+  '%s ships a hook-free archive compatible with the MCP 1.9 FHIR examples',
   async (name, host, plugin, config) => {
     const zip = join(root, 'build/plugins', `omophub-${name}.zip`);
     const extracted = join(root, 'archives', name);
@@ -396,7 +406,9 @@ it.each([
       expect(readFileSync(join(extracted, file))).toEqual(readFileSync(join(bundle(host), file)));
     }
     const skill = readFileSync(join(extracted, 'skills/omophub/SKILL.md'), 'utf8');
-    const examples = [...skill.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, example]) =>
+    // Exercise both archives with the same concrete requests. Claude ships prose only.
+    const exampleSource = name === 'claude' ? read('openai', 'skills/omophub/SKILL.md') : skill;
+    const examples = [...exampleSource.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, example]) =>
       JSON.parse(example),
     );
     const [singleInput, contextual, textOnly] = examples;
