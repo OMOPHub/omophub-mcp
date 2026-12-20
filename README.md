@@ -287,6 +287,9 @@ Both FHIR tools accept an optional `vocab_release` such as `2024.2`,
 CodeableConcept coding only when you know its exact source edition. A mismatch
 returns an error. Read `meta.vocab_release`, `meta.omop_version` and `meta.fhir_id`
 in the structured response to confirm which release served the request.
+For administrative codes, both summaries include the IG ConceptMap ID and
+mapping note when supplied. For a CodeableConcept these describe the selected
+match. Read `data.best_match.resolution` for its structured fields.
 
 **FHIR-to-OMOP resolution →** `fhir_resolve`
 > "Resolve FHIR SNOMED code 44054006 to OMOP — what table does it go in?"
