@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `fhir_resolve_codeable_concept` now accepts `"true"` and `"false"` for `include_quality` and `include_recommendations`, matching `fhir_resolve`. Both tools treat `"null"` as omitted.
+
 ### Changed
 
 - CodeableConcept summaries now include the selected IG ConceptMap ID and mapping note when available. Administrative matches show the resolved vocabulary when the source has none. Structured responses are unchanged.

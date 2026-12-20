@@ -270,8 +270,8 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
           .optional()
           .describe('CodeableConcept.text — semantic fallback if no coding resolves'),
         resource_type: z.string().max(500).optional().describe('FHIR resource type'),
-        include_recommendations: z.boolean().optional().default(false),
-        include_quality: z.boolean().optional().default(false),
+        include_recommendations: codingFlag,
+        include_quality: codingFlag,
         resolution_mode: z
           .enum(['legacy', 'exact'])
           .optional()

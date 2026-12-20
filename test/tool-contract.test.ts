@@ -123,28 +123,43 @@ it('validates the published inventory and tool results through an SDK client', a
       vocabulary_id: 'SNOMED',
       on_unmapped: 'sentinel',
     };
+    const nullFlags = { include_quality: 'null', include_recommendations: 'null' };
     const flagCases = [
+      [{}, {}],
+      [
+        { include_quality: true, include_recommendations: true },
+        { include_quality: true, include_recommendations: true },
+      ],
       [{ include_quality: 'false', include_recommendations: 'false' }, {}],
+      [nullFlags, {}],
       [{ include_quality: 'true', include_recommendations: false }, { include_quality: true }],
       [
         { include_quality: false, include_recommendations: 'true' },
         { include_recommendations: true },
       ],
     ] as const;
-    for (const [flags, expected] of flagCases) {
-      api.post.mockClear().mockResolvedValueOnce({ success: true, data: { resolution } });
-      const result = await client.callTool({
-        name: 'fhir_resolve',
-        arguments: { ...fhirInput, ...flags },
-      });
-      expect(result.isError).toBeFalsy();
-      expect(api.post).toHaveBeenCalledExactlyOnceWith(
-        '/fhir/resolve',
-        { ...fhirInput, ...expected },
-        'fhir_resolve',
-      );
+    for (const [name, path, input, data] of [
+      ['fhir_resolve', '/fhir/resolve', fhirInput, { resolution }],
+      [
+        'fhir_resolve_codeable_concept',
+        '/fhir/resolve/codeable-concept',
+        { coding: [coding] },
+        { best_match: { resolution }, alternatives: [], unresolved: [] },
+      ],
+    ] as const) {
+      for (const [flags, expected] of flagCases) {
+        api.post.mockClear().mockResolvedValueOnce({ success: true, data });
+        const result = await client.callTool({ name, arguments: { ...input, ...flags } });
+        expect(result.isError, `${name} ${JSON.stringify(flags)}`).toBeFalsy();
+        expect(api.post).toHaveBeenCalledExactlyOnceWith(path, { ...input, ...expected }, name);
+      }
+      api.post.mockClear();
+      for (const flags of [{ include_quality: 'no' }, { include_recommendations: 0 }]) {
+        const rejected = await client.callTool({ name, arguments: { ...input, ...flags } });
+        expect(rejected.isError).toBe(true);
+      }
+      expect(api.post).not.toHaveBeenCalled();
     }
-    const nullFlags = { include_quality: 'null', include_recommendations: 'null' };
     for (const [input, expected] of [
       [
         {
@@ -175,15 +190,6 @@ it('validates the published inventory and tool results through an SDK client', a
       expect(result.isError).toBeFalsy();
       expect(api.post).toHaveBeenCalledExactlyOnceWith('/fhir/resolve', expected, 'fhir_resolve');
     }
-    api.post.mockClear();
-    for (const flags of [{ include_quality: 'no' }, { include_recommendations: 0 }]) {
-      const rejected = await client.callTool({
-        name: 'fhir_resolve',
-        arguments: { ...fhirInput, ...flags },
-      });
-      expect(rejected.isError).toBe(true);
-    }
-    expect(api.post).not.toHaveBeenCalled();
 
     const mapping = inventory.tools.find((tool) => tool.name === 'map_concept');
     expect(mapping?.inputSchema.properties).toMatchObject({
