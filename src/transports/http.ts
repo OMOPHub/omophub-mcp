@@ -103,9 +103,9 @@ export function sweepIdleSessions(now: number = Date.now()): number {
   for (const [sessionId, session] of sessions) {
     if (session.openStreams > 0) continue;
     if (now - session.lastSeenAt <= SESSION_IDLE_TIMEOUT_MS) continue;
-    logger.info('Closing idle MCP session', { sessionId });
+    logger.info('Closing idle MCP session');
     void Promise.resolve(session.transport.close()).catch((error: unknown) => {
-      logger.error('Failed to close idle session', { error: String(error), sessionId });
+      logger.error('Failed to close idle session', { error: String(error) });
       sessions.delete(sessionId); // never let a failed close pin the entry
     });
     closed++;
@@ -150,7 +150,6 @@ function evictOldestSession(): void {
   }
   const session = sessions.get(oldestId);
   logger.warn('Session limit reached, evicting oldest idle session', {
-    sessionId: oldestId,
     maxSessions: getMaxSessions(),
   });
   void Promise.resolve(session?.transport.close()).catch(() => {
@@ -320,7 +319,7 @@ export async function startHttpTransport(
           try {
             await session.transport.handleRequest(req, res);
           } catch (error) {
-            logger.error('MCP transport error', { error: String(error), sessionId });
+            logger.error('MCP transport error', { error: String(error) });
             if (!res.headersSent) {
               res.writeHead(500, { 'Content-Type': 'application/json' });
               res.end(JSON_RPC_INTERNAL_ERROR);
@@ -430,7 +429,7 @@ export async function startHttpTransport(
         try {
           await session.transport.handleRequest(req, res, parsedBody);
         } catch (error) {
-          logger.error('MCP transport error', { error: String(error), sessionId });
+          logger.error('MCP transport error', { error: String(error) });
           if (!res.headersSent) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
             res.end(JSON_RPC_INTERNAL_ERROR);
@@ -496,7 +495,7 @@ export async function startHttpTransport(
               // Track the initialize response (this `res`) so a slow or streaming
               // init can't be reaped while it's still in flight.
               trackStream(session, res);
-              logger.info('MCP session created', { sessionId: id, activeSessions: sessions.size });
+              logger.info('MCP session created', { activeSessions: sessions.size });
             },
           });
 
@@ -506,7 +505,6 @@ export async function startHttpTransport(
             if (transport.sessionId) {
               sessions.delete(transport.sessionId);
               logger.info('MCP session closed', {
-                sessionId: transport.sessionId,
                 activeSessions: sessions.size,
               });
             }

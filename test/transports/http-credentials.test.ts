@@ -6,6 +6,7 @@ import { OmopHubClient } from '../../src/client/api.js';
 import { createServer } from '../../src/server.js';
 import { startHttpTransport } from '../../src/transports/http.js';
 import { type HttpOAuth, HttpOAuthError } from '../../src/transports/oauth.js';
+import { logger } from '../../src/utils/logger.js';
 import concept from '../fixtures/concept-response.json';
 import vocabularies from '../fixtures/vocabularies-response.json';
 
@@ -68,7 +69,25 @@ describe('HTTP request credentials', () => {
       },
     });
     await client.connect(transport);
+    return transport;
   }
+
+  it('keeps session identifiers out of lifecycle logs', async () => {
+    credential = 'Bearer oh_caller_fixture';
+    const log = vi.spyOn(logger, 'info');
+    try {
+      const transport = await connect('/mcp');
+      const id = transport.sessionId;
+      if (!id) throw new Error('Expected an initialized session');
+      await transport.terminateSession();
+      const lines = JSON.stringify(log.mock.calls);
+      expect(lines).toContain('MCP session created');
+      expect(lines).toContain('MCP session closed');
+      expect(lines).not.toContain(id);
+    } finally {
+      log.mockRestore();
+    }
+  });
 
   it.each(['/', '/mcp'])('bills tool and resource reads only to the caller on %s', async (path) => {
     credential = 'Bearer oh_caller_fixture';

@@ -319,6 +319,7 @@ match. Read `data.best_match.resolution` for its structured fields.
 | `MCP_ALLOWED_HOSTS` | | Additional accepted HTTP authorities, comma-separated, including any nondefault port. For a reverse proxy, allow its public authority and preserve the original Host header. |
 | `MCP_ALLOWED_ORIGINS` | | Additional trusted browser origins, comma-separated, including scheme and any nondefault port. Native clients may omit Origin. |
 | `HEALTH_PORT` | | Port for standalone health endpoint in stdio mode (default: disabled) |
+| `HEALTH_HOST` | | Standalone stdio health bind address (default `127.0.0.1`). Set a reachable private address explicitly if a remote probe needs access. |
 
 ### CLI Arguments
 
@@ -347,7 +348,7 @@ In **stdio mode**, use `--health-port` for a standalone health endpoint:
 
 ```bash
 HEALTH_PORT=8080 OMOPHUB_API_KEY=oh_your_key npx @omophub/omophub-mcp
-curl http://localhost:8080/health
+curl http://127.0.0.1:8080/health
 ```
 
 The Docker image defaults to HTTP mode on port 3100 with health checks built in.
