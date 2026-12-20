@@ -6,7 +6,7 @@
 
 - CodeableConcept summaries now include the selected IG ConceptMap ID and mapping note when available. Administrative matches show the resolved vocabulary when the source has none. Structured responses are unchanged.
 - Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
-- Potentially breaking change for FHIR inputs. Both resolution tools now reject codes longer than 128 characters (previously 500). System URIs can now contain up to 512 characters (previously 500). Single-coding vocabulary IDs are limited to 64 characters.
+- Potentially breaking change for FHIR inputs. Both resolution tools now reject codes longer than 128 characters (previously 500). System URIs can now contain up to 512 characters (previously 500). Single-coding vocabulary IDs are limited to 64 characters (previously 500). Both tools strip surrounding whitespace from codes and system URIs before checking these limits. The single-coding tool also trims `vocabulary_id`, `display`, and `resource_type`.
 - CodeableConcept inputs now accept the previously ignored FHIR field `userSelected` as an alias for `user_selected`. If both spellings are present, their values must be identical or validation fails.
 - Semantic search accepts `standard_concept="N"` and labels non-standard results.
 - Align plugin sources with OpenAI 0.1.3 and Claude 0.1.2, clarify mapping quota handling, and declare the Claude directory icon.

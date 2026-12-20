@@ -696,6 +696,21 @@ it('normalizes native FHIR selection flags and checks the API limits on both cod
   const multiple = schema(name);
   const coding = { system: 'x'.repeat(512), code: '0'.repeat(128) };
   expect(single.parse(coding)).toMatchObject(coding);
+  const padded = { system: ` ${coding.system} `, code: ` ${coding.code} ` };
+  expect(
+    single.parse({
+      ...padded,
+      vocabulary_id: ' SNOMED ',
+      display: ' test ',
+      resource_type: ' Condition ',
+    }),
+  ).toMatchObject({
+    ...coding,
+    vocabulary_id: 'SNOMED',
+    display: 'test',
+    resource_type: 'Condition',
+  });
+  expect(multiple.parse({ coding: [padded] })).toMatchObject({ coding: [coding] });
   const vocabulary = { code: '001', vocabulary_id: 'v'.repeat(64) };
   expect(single.parse(vocabulary)).toMatchObject(vocabulary);
   expect(single.safeParse({ ...vocabulary, vocabulary_id: 'v'.repeat(65) }).success).toBe(false);
