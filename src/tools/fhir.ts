@@ -254,8 +254,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
               system: z.string().max(500).trim().min(1).describe('FHIR code system URI'),
               code: z.string().max(500).trim().min(1).describe('Code value'),
               display: z.string().max(500).optional().describe('Display text'),
-              user_selected: z
-                .boolean()
+              user_selected: booleanArgument
                 .optional()
                 .describe(
                   'FHIR Coding.userSelected. Breaks ties after clinical ranking in contextual mode.',

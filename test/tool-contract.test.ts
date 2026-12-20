@@ -5,6 +5,7 @@ import { createServer } from '../src/server.js';
 import concept from './fixtures/concept-response.json';
 import hierarchy from './fixtures/hierarchy-response.json';
 import mappings from './fixtures/mappings-response.json';
+import relationships from './fixtures/relationships-response.json';
 import search from './fixtures/search-response.json';
 import semantic from './fixtures/semantic-search-response.json';
 import similar from './fixtures/similar-response.json';
@@ -116,6 +117,68 @@ it('validates the published inventory and tool results through an SDK client', a
       expect(api.request).not.toHaveBeenCalled();
       expect(api.post).not.toHaveBeenCalled();
     }
+
+    const conceptPath = `/concepts/${id.concept_id}`;
+    for (const enabled of [true, false]) {
+      const flags = {
+        include_hierarchy: String(enabled),
+        include_mappings: String(!enabled),
+      };
+      api.request
+        .mockClear()
+        .mockResolvedValueOnce(concept)
+        .mockResolvedValueOnce(enabled ? hierarchy : relationships);
+      const overview = await client.callTool({
+        name: 'explore_concept',
+        arguments: { ...id, ...flags },
+      });
+      expect(overview.isError).toBeFalsy();
+      expect(api.request.mock.calls.map(([path]) => path)).toEqual([
+        conceptPath,
+        enabled ? `${conceptPath}/hierarchy` : `${conceptPath}/relationships`,
+      ]);
+
+      api.post.mockClear().mockResolvedValueOnce(similar);
+      const matches = await client.callTool({
+        name: 'find_similar_concepts',
+        arguments: { ...id, include_explanations: String(enabled) },
+      });
+      expect(matches.isError).toBeFalsy();
+      expect(api.post).toHaveBeenCalledExactlyOnceWith(
+        '/search/similar',
+        expect.objectContaining({ include_explanations: enabled }),
+        'find_similar_concepts',
+      );
+
+      api.post.mockClear().mockResolvedValueOnce({
+        success: true,
+        data: { best_match: { resolution }, alternatives: [], unresolved: [] },
+      });
+      const selected = await client.callTool({
+        name: 'fhir_resolve_codeable_concept',
+        arguments: { coding: [{ ...coding, user_selected: String(enabled) }] },
+      });
+      expect(selected.isError).toBeFalsy();
+      expect(api.post).toHaveBeenCalledExactlyOnceWith(
+        '/fhir/resolve/codeable-concept',
+        { coding: [{ ...coding, user_selected: enabled }] },
+        'fhir_resolve_codeable_concept',
+      );
+    }
+
+    api.request.mockClear();
+    api.post.mockClear();
+    for (const [name, args] of [
+      ['explore_concept', { ...id, include_hierarchy: 'yes' }],
+      ['explore_concept', { ...id, include_mappings: '0' }],
+      ['find_similar_concepts', { ...id, include_explanations: 'TRUE' }],
+      ['fhir_resolve_codeable_concept', { coding: [{ ...coding, user_selected: 'null' }] }],
+    ] as const) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(result.isError, name).toBe(true);
+    }
+    expect(api.request).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
 
     const fhirInput = {
       ...coding,

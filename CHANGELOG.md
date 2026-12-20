@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- MCP clients can send `"true"` or `"false"` for `explore_concept` hierarchy and mapping options, `find_similar_concepts.include_explanations` and FHIR `coding[].user_selected`.
 - `fhir_resolve_codeable_concept` now accepts `"true"` and `"false"` for `include_quality` and `include_recommendations`, matching `fhir_resolve`. Both tools treat `"null"` as omitted.
 
 ### Changed
