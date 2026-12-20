@@ -696,6 +696,9 @@ it('normalizes native FHIR selection flags and checks the API limits on both cod
   const multiple = schema(name);
   const coding = { system: 'x'.repeat(512), code: '0'.repeat(128) };
   expect(single.parse(coding)).toMatchObject(coding);
+  const vocabulary = { code: '001', vocabulary_id: 'v'.repeat(64) };
+  expect(single.parse(vocabulary)).toMatchObject(vocabulary);
+  expect(single.safeParse({ ...vocabulary, vocabulary_id: 'v'.repeat(65) }).success).toBe(false);
   for (const invalid of [
     { ...coding, system: 'x'.repeat(513) },
     { ...coding, code: '1'.repeat(129) },
@@ -706,6 +709,8 @@ it('normalizes native FHIR selection flags and checks the API limits on both cod
   for (const flag of [true, false]) {
     client.post.mockClear().mockResolvedValueOnce(CODEABLE_CONCEPT_RESPONSE);
     const input = multiple.parse({ coding: [{ ...coding, userSelected: flag }] });
+    const aliases = { ...coding, userSelected: flag, user_selected: flag };
+    expect(multiple.parse({ coding: [aliases] })).toEqual(input);
     await server.tools.get(name)!(input);
     expect(client.post).toHaveBeenCalledExactlyOnceWith(
       '/fhir/resolve/codeable-concept',

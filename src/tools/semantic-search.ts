@@ -17,6 +17,14 @@ interface SemanticResult extends SearchResult {
   matched_text?: string;
 }
 
+function standardConceptLabel(status: SearchResult['standard_concept']): string {
+  if (status === 'S') return ' [Standard]';
+  if (status === 'C') return ' [Classification]';
+  // OMOP stores non-standard status as null. A missing field is unknown.
+  if (status === null || status === 'N') return ' [Non-standard]';
+  return '';
+}
+
 export function registerSemanticSearchTools(server: McpServer, client: OmopHubClient): void {
   server.registerTool(
     'semantic_search',
@@ -107,12 +115,7 @@ export function registerSemanticSearchTools(server: McpServer, client: OmopHubCl
         }
 
         const lines = results.map((r, i) => {
-          const std =
-            r.standard_concept === 'S'
-              ? ' [Standard]'
-              : r.standard_concept === 'C'
-                ? ' [Classification]'
-                : '';
+          const std = standardConceptLabel(r.standard_concept);
           const score = Number.isFinite(r.similarity_score) ? r.similarity_score.toFixed(2) : 'N/A';
           return `${i + 1}. **${r.concept_name}** (ID: ${r.concept_id}) — similarity: ${score}\n   ${r.vocabulary_id} | ${r.domain_id} | Code: ${r.concept_code}${std}`;
         });
