@@ -7,9 +7,11 @@ import {
   booleanArgument,
   containsRecordFields,
   formattedResult,
+  numericArgument,
   readOnlyTool,
   recordInputError,
   terminologyRecord,
+  thresholdArgument,
 } from './contract.js';
 
 interface SimilarConcept {
@@ -64,7 +66,9 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
       description:
         'Ranks medical concepts by similarity to one concept_id, concept_name or query. Semantic similarity uses embeddings by default. Lexical similarity matches text and hybrid similarity combines both. Drug class names such as ACE inhibitors can improve RxNorm matches.',
       inputSchema: {
-        concept_id: z.number().optional().describe('Find concepts similar to this OMOP concept ID'),
+        concept_id: numericArgument(z.number().int().min(1))
+          .optional()
+          .describe('Find concepts similar to this OMOP concept ID'),
         concept_name: z
           .string()
           .max(500)
@@ -81,10 +85,7 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
           .describe(
             "Similarity algorithm: 'semantic' (meaning), 'lexical' (text), 'hybrid' (both). Default 'semantic', matching the API.",
           ),
-        similarity_threshold: z
-          .number()
-          .min(0)
-          .max(1)
+        similarity_threshold: thresholdArgument
           .default(0.7)
           .describe('Minimum similarity score (0.0-1.0). Default 0.7.'),
         // Ceiling matches the API's own cap on POST /v1/search/similar (page_size
@@ -95,10 +96,7 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
         // Note this is ranked similarity, not set membership — raising the ceiling
         // returns more of a fuzzy ordering, it does not make the result exhaustive.
         // Building a complete code list is a mappings/hierarchy job, not this tool.
-        page_size: z
-          .number()
-          .min(1)
-          .max(1000)
+        page_size: numericArgument(z.number().int().min(1).max(1000))
           .default(20)
           .describe('Number of results (1-1000, default 20)'),
         vocabulary_ids: z
@@ -123,7 +121,9 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
         // Sized from page_size alone and never from page: every algorithm ranks a
         // bounded candidate pool, so reachable depth is roughly pool/page_size
         // pages. Asking beyond it returns an empty page rather than an error.
-        page: z.number().min(1).default(1).describe('Page of results (1-based, default 1)'),
+        page: numericArgument(z.number().int().min(1))
+          .default(1)
+          .describe('Page of results (1-based, default 1)'),
         // The formatter renders `explanation`, but the API omits it unless asked,
         // so without this flag the rendering could only ever fire on a fixture.
         include_explanations: booleanArgument

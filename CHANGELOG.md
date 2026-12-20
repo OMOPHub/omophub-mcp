@@ -9,6 +9,8 @@
 
 ### Changed
 
+- Basic search now rejects page sizes above 100 (previously 200) and pages above 10,000. The API already clamps larger requests to these limits. Hierarchy requests validate IDs, whole-number counts and a depth of 1–20 before lookup.
+- Concept lookup, exploration, mapping and search tools accept digit strings for IDs and counts. Semantic and similar searches also accept decimal threshold strings from 0 to 1. Integer fields reject fractional values before calling the API.
 - CodeableConcept summaries now include the selected IG ConceptMap ID and mapping note when available. Administrative matches show the resolved vocabulary when the source has none. Structured responses are unchanged.
 - Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
 - Align plugin sources with OpenAI 0.1.3 and Claude 0.1.2, clarify mapping quota handling, and declare the Claude directory icon.

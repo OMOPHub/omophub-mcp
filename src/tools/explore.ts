@@ -9,6 +9,8 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
+  numericArgument,
+  pathConceptIdArgument,
   readOnlyTool,
   recordInputError,
 } from './contract.js';
@@ -40,15 +42,12 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
       description:
         'Returns an overview of an OMOP concept with optional ancestors, descendants and cross-vocabulary mappings. Large hierarchies and mapping sets may be partial.',
       inputSchema: {
-        concept_id: z.number().describe('The OMOP concept_id to explore'),
+        concept_id: pathConceptIdArgument.describe('The OMOP concept_id to explore'),
         include_hierarchy: z
           .optional(booleanArgument)
           .default(true)
           .describe('Include ancestors and descendants. Default true.'),
-        hierarchy_levels: z
-          .number()
-          .min(1)
-          .max(5)
+        hierarchy_levels: numericArgument(z.number().int().min(1).max(5))
           .default(2)
           .describe('How many hierarchy levels to fetch (1-5, default 2)'),
         include_mappings: z
@@ -65,10 +64,7 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
         // Was hardcoded at 100 with no caller control. 200 is the API's effective
         // ceiling for GET requests (paginationLimitsMiddleware clamps page_size to
         // CACHE_LIMITS.MAX_PAGE_SIZE), so asking for more would silently return 200.
-        mappings_page_size: z
-          .number()
-          .min(1)
-          .max(200)
+        mappings_page_size: numericArgument(z.number().int().min(1).max(200))
           .default(100)
           .describe(
             'Maximum mappings in the overview (1-200, default 100). Large mapping sets may be partial.',

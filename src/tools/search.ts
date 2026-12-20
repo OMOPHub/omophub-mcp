@@ -68,16 +68,15 @@ export function registerSearchTools(server: McpServer, client: OmopHubClient): v
           .describe(
             "Filter by standard concept status: 'S' for Standard, 'C' for Classification. Omit to search all.",
           ),
-        page: numericArgument(z.number().min(1))
+        // SearchController.parseSearchParams (apps/api/src/controllers/search.controller.ts)
+        // calls validatePaginationParam with maxima of 10,000 pages and 100 results.
+        // The controller applies these after the router-wide page size clamp of 200.
+        page: numericArgument(z.number().int().min(1).max(10000))
           .default(1)
-          .describe('Page number (1-based, default 1)'),
-        // 200 is the API's effective ceiling for GET requests: the route validator
-        // allows 1000 but paginationLimitsMiddleware clamps page_size to
-        // CACHE_LIMITS.MAX_PAGE_SIZE. Declaring more than the server will honour
-        // means a caller asks for N and silently receives 200.
-        page_size: numericArgument(z.number().min(1).max(200))
+          .describe('Page number (1-10000, default 1)'),
+        page_size: numericArgument(z.number().int().min(1).max(100))
           .default(10)
-          .describe('Number of results to return (1-200, default 10)'),
+          .describe('Number of results to return (1-100, default 10)'),
       },
     },
     async (

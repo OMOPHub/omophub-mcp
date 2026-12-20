@@ -8,8 +8,10 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
+  numericArgument,
   readOnlyTool,
   recordInputError,
+  thresholdArgument,
 } from './contract.js';
 
 interface SemanticResult extends SearchResult {
@@ -51,17 +53,12 @@ export function registerSemanticSearchTools(server: McpServer, client: OmopHubCl
           .optional()
           .describe("Filter by standard concept status: 'S' for Standard, 'C' for Classification."),
         threshold: z
-          .number()
-          .min(0)
-          .max(1)
+          .optional(thresholdArgument)
           .default(0.5)
           .describe('Minimum similarity score (0.0-1.0). Higher = stricter matching. Default 0.5.'),
         // 100 matches the semantic route's own validator (isInt min 1, max 100),
         // which is stricter than the 200 GET clamp that applies elsewhere.
-        page_size: z
-          .number()
-          .min(1)
-          .max(100)
+        page_size: numericArgument(z.number().int().min(1).max(100))
           .default(10)
           .describe('Number of results to return (1-100, default 10)'),
       },

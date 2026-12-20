@@ -10,6 +10,7 @@ import {
   conceptOutput,
   containsRecordFields,
   formattedResult,
+  pathConceptIdArgument,
   readOnlyTool,
   recordInputError,
 } from './contract.js';
@@ -39,7 +40,7 @@ export function registerConceptTools(
       description:
         'Returns the name, code, vocabulary, domain, class, standard status, validity dates, synonyms and vocabulary release for a numeric OMOP concept ID.',
       inputSchema: {
-        concept_id: z.number().describe('The OMOP concept_id (numeric identifier)'),
+        concept_id: pathConceptIdArgument.describe('The OMOP concept_id (numeric identifier)'),
       },
     },
     async ({ concept_id }, extra) => {
