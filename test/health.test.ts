@@ -1,11 +1,16 @@
 import type { Server } from 'node:http';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startHealthServer } from '../src/health.js';
 
 describe('Health endpoint', () => {
   let server: Server;
 
+  beforeEach(() => {
+    vi.stubEnv('HEALTH_HOST', undefined);
+  });
+
   afterEach(() => {
+    vi.unstubAllEnvs();
     return new Promise<void>((resolve) => {
       if (server) {
         server.close(() => resolve());
@@ -23,8 +28,15 @@ describe('Health endpoint', () => {
     if (!addr || typeof addr === 'string') throw new Error('Unexpected address');
     const port = addr.port;
 
-    return fetch(`http://localhost:${String(port)}${path}`);
+    return fetch(`http://127.0.0.1:${String(port)}${path}`);
   }
+
+  it('defaults to loopback independently of MCP_HOST', async () => {
+    vi.stubEnv('MCP_HOST', '0.0.0.0');
+    const res = await startAndFetch('/health');
+    await res.text();
+    expect(server.address()).toMatchObject({ address: '127.0.0.1' });
+  });
 
   it('returns 200 with correct JSON on /health', async () => {
     const res = await startAndFetch('/health');

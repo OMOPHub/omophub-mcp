@@ -39,8 +39,9 @@ export function startHealthServer(port: number): ReturnType<typeof createServer>
     logger.error('Health server error', { error: String(err), port });
   });
 
-  server.listen(port, () => {
-    logger.info(`Health endpoint listening on http://localhost:${String(port)}/health`);
+  const host = process.env.HEALTH_HOST?.trim() || '127.0.0.1';
+  server.listen({ port, host }, () => {
+    logger.info('Standalone health listener ready', { address: server.address() });
   });
 
   return server;
