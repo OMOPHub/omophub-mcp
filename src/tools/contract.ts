@@ -28,6 +28,19 @@ export function numericArgument(schema: z.ZodNumber) {
   }, schema);
 }
 
+// Concept IDs in API paths are positive PostgreSQL integers.
+export const pathConceptIdArgument = numericArgument(z.number().int().min(1).max(2147483647));
+
+// Thresholds also accept decimal strings. Check the range before conversion
+// so e.g. "1.00000000000000001" cannot round down to a valid score.
+export const thresholdArgument = z.preprocess(
+  (value) =>
+    typeof value === 'string' && /^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$/.test(value)
+      ? Number(value)
+      : value,
+  z.number().min(0).max(1),
+);
+
 // Older clients consume the JSON text channel. Use the same payload for both representations.
 export function formattedResult(text: string, json: string, isError = false) {
   const structuredContent: Record<string, unknown> = JSON.parse(json);

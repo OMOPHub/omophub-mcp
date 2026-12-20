@@ -12,6 +12,7 @@ import {
   inputError,
   mappingOutput,
   numericArgument,
+  pathConceptIdArgument,
   readOnlyTool,
   recordInputError,
 } from './contract.js';
@@ -58,8 +59,7 @@ export function registerMappingTools(server: McpServer, client: OmopHubClient): 
           .max(50)
           .optional()
           .describe('Original code in the source vocabulary'),
-        concept_id: z
-          .number()
+        concept_id: pathConceptIdArgument
           .optional()
           .describe('Known numeric source OMOP ID, as an alternative to a vocabulary and code'),
         target_vocabularies: z
