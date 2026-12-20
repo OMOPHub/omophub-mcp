@@ -47,9 +47,11 @@ export function registerSemanticSearchTools(server: McpServer, client: OmopHubCl
             "Comma-separated domain IDs to filter by. Examples: 'Condition', 'Drug', 'Measurement'.",
           ),
         standard_concept: z
-          .enum(['S', 'C'])
+          .enum(['S', 'C', 'N'])
           .optional()
-          .describe("Filter by standard concept status: 'S' for Standard, 'C' for Classification."),
+          .describe(
+            "Filter by standard concept status: 'S' for Standard, 'C' for Classification, 'N' for Non-standard.",
+          ),
         threshold: z
           .number()
           .min(0)
