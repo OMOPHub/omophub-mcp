@@ -71,6 +71,15 @@ it('validates the published inventory and tool results through an SDK client', a
       });
       expect(tool.outputSchema?.type).toBe('object');
     }
+    for (const name of ['fhir_resolve', 'fhir_resolve_codeable_concept']) {
+      const tool = inventory.tools.find((entry) => entry.name === name);
+      expect(tool?.inputSchema.properties).toMatchObject({
+        include_recommendations: { description: 'Include Phoebe-recommended related concepts' },
+        include_quality: {
+          description: 'Include mapping quality signal (high/medium/low/manual_review)',
+        },
+      });
+    }
     for (const [name, args, response, post] of cases) {
       (post ? api.post : api.request).mockResolvedValueOnce(response);
       const result = await client.callTool({ name, arguments: args }).catch((error) => {
@@ -146,7 +155,14 @@ it('validates the published inventory and tool results through an SDK client', a
       expect(matches.isError).toBeFalsy();
       expect(api.post).toHaveBeenCalledExactlyOnceWith(
         '/search/similar',
-        expect.objectContaining({ include_explanations: enabled }),
+        {
+          ...id,
+          algorithm: 'semantic',
+          similarity_threshold: 0.7,
+          page: 1,
+          page_size: 20,
+          include_explanations: enabled,
+        },
         'find_similar_concepts',
       );
 

@@ -89,6 +89,13 @@ const codingVersion = z
   .transform((value) => (value === 'null' ? undefined : value))
   .optional()
   .describe('Exact Coding.version of this source terminology within the selected release.');
+const resolutionFlags = {
+  include_recommendations: codingFlag.describe('Include Phoebe-recommended related concepts'),
+  include_quality: codingFlag.describe(
+    'Include mapping quality signal (high/medium/low/manual_review)',
+  ),
+};
+
 const fhirOutput = z.looseObject({
   success: z.boolean(),
   data: terminologyRecord.optional(),
@@ -179,10 +186,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         resource_type: codingText.describe(
           'FHIR resource type (Condition, Observation, MedicationRequest, Procedure, etc.)',
         ),
-        include_recommendations: codingFlag.describe('Include Phoebe-recommended related concepts'),
-        include_quality: codingFlag.describe(
-          'Include mapping quality signal (high/medium/low/manual_review)',
-        ),
+        ...resolutionFlags,
         resolution_mode: z
           .enum(['legacy', 'exact'])
           .optional()
@@ -269,8 +273,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
           .optional()
           .describe('CodeableConcept.text — semantic fallback if no coding resolves'),
         resource_type: z.string().max(500).optional().describe('FHIR resource type'),
-        include_recommendations: codingFlag,
-        include_quality: codingFlag,
+        ...resolutionFlags,
         resolution_mode: z
           .enum(['legacy', 'exact'])
           .optional()
