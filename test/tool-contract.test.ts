@@ -33,7 +33,7 @@ it('validates the published inventory and tool results through an SDK client', a
       ['get_concept', id, concept],
       ['get_concept_by_code', { vocabulary_id: 'SNOMED', concept_code: coding.code }, concept],
       ['search_concepts', { query: 'diabetes' }, search],
-      ['semantic_search', { query: 'heart attack' }, semantic],
+      ['semantic_search', { query: 'heart attack', standard_concept: 'N' }, semantic],
       ['find_similar_concepts', id, similar, true],
       ['explore_concept', { ...id, include_hierarchy: false, include_mappings: false }, concept],
       ['get_hierarchy', id, hierarchy],

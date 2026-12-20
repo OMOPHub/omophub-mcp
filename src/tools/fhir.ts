@@ -64,12 +64,31 @@ interface FhirCodeableConceptResponse {
 
 // Some hosts send the literal string "null" for omitted Coding fields.
 const omittedCodingArgument = z.literal('null').transform(() => undefined);
-const codingText = z
-  .string()
-  .max(500)
-  .transform((value) => (value === 'null' ? undefined : value))
-  .optional();
+const codingText = (limit: number) =>
+  z
+    .string()
+    .trim()
+    .max(limit)
+    .transform((value) => (value === 'null' ? undefined : value))
+    .optional();
 const codingFlag = booleanArgument.or(omittedCodingArgument).default(false);
+
+// Accept the FHIR JSON spelling at the boundary. Publish only the API spelling.
+function codeableCoding<T extends z.ZodRawShape>(shape: T) {
+  return z.preprocess((value, ctx) => {
+    if (!value || typeof value !== 'object' || !('userSelected' in value)) return value;
+    const { userSelected, ...coding } = value;
+    if ('user_selected' in coding && coding.user_selected !== userSelected) {
+      ctx.issues.push({
+        code: 'custom',
+        message: 'Conflicting userSelected and user_selected values',
+        input: value,
+      });
+      return z.NEVER;
+    }
+    return { ...coding, user_selected: userSelected };
+  }, z.object(shape));
+}
 
 const releaseInput = z
   .string()
@@ -171,19 +190,19 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
       inputSchema: {
         vocab_release: releaseInput,
         version: codingVersion,
-        system: codingText.describe(
+        system: codingText(512).describe(
           'FHIR code system URI (e.g. http://snomed.info/sct, http://loinc.org)',
         ),
-        code: codingText.describe(
+        code: codingText(128).describe(
           'Literal Coding.code string, preserving leading zeros and punctuation. Put the system URI in the separate system field.',
         ),
-        display: codingText.describe(
+        display: codingText(500).describe(
           'Display text for semantic search fallback when code is unavailable',
         ),
-        vocabulary_id: codingText.describe(
+        vocabulary_id: codingText(64).describe(
           'Direct OMOP vocabulary_id (e.g. SNOMED, ICD10CM), bypasses URI resolution',
         ),
-        resource_type: codingText.describe(
+        resource_type: codingText(500).describe(
           'FHIR resource type (Condition, Observation, MedicationRequest, Procedure, etc.)',
         ),
         ...resolutionFlags,
@@ -253,10 +272,10 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
           ),
         coding: z
           .array(
-            z.object({
+            codeableCoding({
               version: codingVersion,
-              system: z.string().max(500).trim().min(1).describe('FHIR code system URI'),
-              code: z.string().max(500).trim().min(1).describe('Code value'),
+              system: z.string().trim().min(1).max(512).describe('FHIR code system URI'),
+              code: z.string().trim().min(1).max(128).describe('Code value'),
               display: z.string().max(500).optional().describe('Display text'),
               user_selected: booleanArgument
                 .optional()

@@ -682,3 +682,59 @@ it('retains the IG map and advisory for administrative codings in both summaries
     expect(out.content[0].text).toContain('OMOP release 2024.2');
   }
 });
+
+it('normalizes native FHIR selection flags and checks the API limits on both coding shapes', async () => {
+  const server = createMockServer();
+  const client = createMockClient();
+  registerFhirTools(server as never, client as never);
+  const schema = (name: string) =>
+    z.object(
+      server.registerTool.mock.calls.find(([id]) => id === name)![1].inputSchema as z.ZodRawShape,
+    );
+  const single = schema('fhir_resolve');
+  const name = 'fhir_resolve_codeable_concept';
+  const multiple = schema(name);
+  const coding = { system: 'x'.repeat(512), code: '0'.repeat(128) };
+  expect(single.parse(coding)).toMatchObject(coding);
+  const padded = { system: ` ${coding.system} `, code: ` ${coding.code} ` };
+  expect(
+    single.parse({
+      ...padded,
+      vocabulary_id: ' SNOMED ',
+      display: ' test ',
+      resource_type: ' Condition ',
+    }),
+  ).toMatchObject({
+    ...coding,
+    vocabulary_id: 'SNOMED',
+    display: 'test',
+    resource_type: 'Condition',
+  });
+  expect(multiple.parse({ coding: [padded] })).toMatchObject({ coding: [coding] });
+  const vocabulary = { code: '001', vocabulary_id: 'v'.repeat(64) };
+  expect(single.parse(vocabulary)).toMatchObject(vocabulary);
+  expect(single.safeParse({ ...vocabulary, vocabulary_id: 'v'.repeat(65) }).success).toBe(false);
+  for (const invalid of [
+    { ...coding, system: 'x'.repeat(513) },
+    { ...coding, code: '1'.repeat(129) },
+  ]) {
+    expect(single.safeParse(invalid).success).toBe(false);
+    expect(multiple.safeParse({ coding: [invalid] }).success).toBe(false);
+  }
+  for (const flag of [true, false]) {
+    client.post.mockClear().mockResolvedValueOnce(CODEABLE_CONCEPT_RESPONSE);
+    const input = multiple.parse({ coding: [{ ...coding, userSelected: flag }] });
+    const aliases = { ...coding, userSelected: flag, user_selected: flag };
+    expect(multiple.parse({ coding: [aliases] })).toEqual(input);
+    await server.tools.get(name)!(input);
+    expect(client.post).toHaveBeenCalledExactlyOnceWith(
+      '/fhir/resolve/codeable-concept',
+      { coding: [{ ...coding, user_selected: flag }] },
+      name,
+    );
+  }
+  expect(
+    multiple.safeParse({ coding: [{ ...coding, userSelected: true, user_selected: false }] })
+      .success,
+  ).toBe(false);
+});

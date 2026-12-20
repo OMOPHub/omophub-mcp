@@ -34,6 +34,23 @@ describe('semantic_search', () => {
     expect(result.content[0].text).toContain('0.92');
   });
 
+  it.each([
+    ['S', ' [Standard]'],
+    ['C', ' [Classification]'],
+    [null, ' [Non-standard]'],
+    ['N', ' [Non-standard]'],
+    [undefined, ''],
+  ] as const)('formats the returned concept status %s', async (status, label) => {
+    const server = createMockServer();
+    const client = createMockClient();
+    const row = { ...semanticResponse.data.results[0], standard_concept: status };
+    client.request.mockResolvedValueOnce({ data: { results: [row] } });
+    registerSemanticSearchTools(server as never, client as never);
+    const result = await server.tools.get('semantic_search')!({ query: 'heart attack' });
+    expect(result.content[0].text.endsWith(`Code: ${row.concept_code}${label}`)).toBe(true);
+    expect(result.structuredContent.results).toEqual([row]);
+  });
+
   it('passes optional filters', async () => {
     const server = createMockServer();
     const client = createMockClient();
