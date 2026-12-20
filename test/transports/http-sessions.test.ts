@@ -83,6 +83,7 @@ import {
   sweepIdleSessions,
   trackStream,
 } from '../../src/transports/http.js';
+import { logger } from '../../src/utils/logger.js';
 
 const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -166,6 +167,7 @@ describe('HTTP transport session lifecycle', () => {
   let server: Server | undefined;
 
   afterEach(async () => {
+    vi.mocked(logger.error).mockClear();
     holdInit = false;
     connectDelayMs = 0;
     failNextConnect = false;
@@ -194,6 +196,45 @@ describe('HTTP transport session lifecycle', () => {
     expect(liveTransports.size).toBe(0);
     expect(serverCloses).toHaveLength(1);
     expect(serverCloses[0]).toHaveBeenCalledTimes(1); // McpServer released too
+  });
+
+  it('drops a failed idle close from the session map without logging its ID', async () => {
+    const started = await startServer();
+    server = started.server;
+    await initializeSession(started.url);
+    const [transport] = liveTransports;
+    if (!transport?.sessionId) throw new Error('Expected an initialized session');
+    vi.spyOn(transport, 'close').mockRejectedValueOnce(new Error('close failed'));
+
+    const pastTimeout = Date.now() + 31 * 60 * 1000;
+    await vi.waitFor(() => expect(sweepIdleSessions(pastTimeout)).toBe(1));
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith('Failed to close idle session', {
+      error: 'Error: close failed',
+    });
+    expect(sweepIdleSessions(pastTimeout)).toBe(0);
+  });
+
+  it.each(['GET', 'POST'])('logs a failed %s without the session ID', async (method) => {
+    const started = await startServer();
+    server = started.server;
+    await initializeSession(started.url);
+    const [transport] = liveTransports;
+    if (!transport?.sessionId) throw new Error('Expected an initialized session');
+    vi.spyOn(transport, 'handleRequest').mockRejectedValueOnce(new Error('dispatch failed'));
+
+    const response = await fetch(started.url, {
+      method,
+      headers: { ...JSON_HEADERS, 'mcp-session-id': transport.sessionId },
+      body:
+        method === 'POST' ? JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' }) : undefined,
+    });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({
+      error: { code: -32603, message: 'Internal server error' },
+    });
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith('MCP transport error', {
+      error: 'Error: dispatch failed',
+    });
   });
 
   it('leaves recently active sessions alone', async () => {
