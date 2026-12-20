@@ -6,6 +6,7 @@ import concept from './fixtures/concept-response.json';
 import hierarchy from './fixtures/hierarchy-response.json';
 import mappings from './fixtures/mappings-response.json';
 import relationships from './fixtures/relationships-response.json';
+import search from './fixtures/search-response.json';
 import semantic from './fixtures/semantic-search-response.json';
 import similar from './fixtures/similar-response.json';
 import { createMockClient } from './helpers/mock-server.js';
@@ -95,6 +96,11 @@ it('rejects invalid numbers before any API calls', async () => {
   const id = { concept_id: concept.data.concept_id };
   const query = { query: 'heart attack' };
   for (const [name, base, field, invalid] of [
+    ['search_concepts', query, 'page', [1.5, '10001']],
+    ['search_concepts', query, 'page_size', [0, '101', 1.5]],
+    ['get_hierarchy', {}, 'concept_id', ['0', '2147483648', 1.5]],
+    ['get_hierarchy', id, 'max_levels', ['0', '21', 1.5]],
+    ['get_hierarchy', id, 'max_results', ['0', '201', 1.5]],
     ['get_concept', {}, 'concept_id', ['0', '1.5', '2147483648', '9007199254740992']],
     ['map_concept', {}, 'concept_id', ['-1', '1e2', true]],
     ['explore_concept', {}, 'concept_id', ['2147483648', 1.5]],
@@ -127,6 +133,15 @@ it('keeps numeric bounds visible to clients in tools/list', async () => {
   const properties = (name: string) =>
     tools.find((tool) => tool.name === name)?.inputSchema.properties;
   const threshold = { type: 'number', minimum: 0, maximum: 1 };
+  expect(properties('search_concepts')).toMatchObject({
+    page: { type: 'integer', minimum: 1, maximum: 10000 },
+    page_size: { type: 'integer', minimum: 1, maximum: 100 },
+  });
+  expect(properties('get_hierarchy')).toMatchObject({
+    concept_id: { type: 'integer', minimum: 1, maximum: 2147483647 },
+    max_levels: { type: 'integer', minimum: 1, maximum: 20 },
+    max_results: { type: 'integer', minimum: 1, maximum: 200 },
+  });
   expect(properties('find_similar_concepts')).toMatchObject({
     similarity_threshold: threshold,
     page: { type: 'integer', minimum: 1 },
@@ -141,4 +156,29 @@ it('keeps numeric bounds visible to clients in tools/list', async () => {
     hierarchy_levels: { type: 'integer', minimum: 1, maximum: 5 },
     mappings_page_size: { type: 'integer', minimum: 1, maximum: 200 },
   });
+});
+
+it('accepts the basic search and hierarchy limits as digit strings', async () => {
+  const { api, client } = await connect();
+  api.request.mockResolvedValueOnce(search).mockResolvedValueOnce(hierarchy);
+  const result = await client.callTool({
+    name: 'search_concepts',
+    arguments: { query: 'test', page: '10000', page_size: '100' },
+  });
+  expect(result.isError).toBeFalsy();
+  expect(api.request).toHaveBeenLastCalledWith(
+    '/search/concepts',
+    { query: 'test', page: 10000, page_size: 100 },
+    'search_concepts',
+  );
+  const tree = await client.callTool({
+    name: 'get_hierarchy',
+    arguments: { concept_id, direction: 'down', max_levels: '20', max_results: '200' },
+  });
+  expect(tree.isError).toBeFalsy();
+  expect(api.request).toHaveBeenLastCalledWith(
+    `${path}/descendants`,
+    { max_levels: 20, page_size: 200 },
+    'get_hierarchy',
+  );
 });

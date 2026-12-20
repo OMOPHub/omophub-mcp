@@ -11,6 +11,7 @@ import {
   formattedResult,
   inputError,
   numericArgument,
+  pathConceptIdArgument,
   readOnlyTool,
   recordInputError,
   terminologyRecord,
@@ -37,17 +38,17 @@ export function registerHierarchyTools(
       description:
         "Lists descendants (direction='down') or ancestors (direction='up') of an OMOP concept. Pages start at 1. When has_more is true, next_page identifies the continuation for the same page size and filters. The truncated flag indicates an upstream cap. Combined views are bounded.",
       inputSchema: {
-        concept_id: numericArgument(z.number()).describe('The OMOP concept_id'),
+        concept_id: pathConceptIdArgument.describe('The OMOP concept_id'),
         direction: z
           .enum(['up', 'down', 'both'])
           .default('both')
           .describe(
             "Hierarchy direction: 'up' for ancestors, 'down' for descendants, 'both' for full context (default: 'both')",
           ),
-        max_levels: numericArgument(z.number())
+        max_levels: numericArgument(z.number().int().min(1).max(20))
           .optional()
           .describe(
-            "Maximum levels to traverse (default 5 for 'up', 10 for 'down', 5/3 for 'both')",
+            "Maximum levels to traverse (1-20, default 5 for 'up', 10 for 'down', 5/3 for 'both')",
           ),
         page: numericArgument(z.number().int().min(1))
           .optional()
@@ -57,7 +58,7 @@ export function registerHierarchyTools(
         page_size: numericArgument(z.number().int().min(1).max(200))
           .optional()
           .describe('Nodes per direction or page. Overrides max_results.'),
-        max_results: numericArgument(z.number().min(1).max(200))
+        max_results: numericArgument(z.number().int().min(1).max(200))
           .default(200)
           .describe('Maximum number of nodes to return (1-200, default 200).'),
         vocabulary_ids: z

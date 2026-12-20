@@ -52,7 +52,8 @@ export function registerSemanticSearchTools(server: McpServer, client: OmopHubCl
           .enum(['S', 'C'])
           .optional()
           .describe("Filter by standard concept status: 'S' for Standard, 'C' for Classification."),
-        threshold: thresholdArgument
+        threshold: z
+          .optional(thresholdArgument)
           .default(0.5)
           .describe('Minimum similarity score (0.0-1.0). Higher = stricter matching. Default 0.5.'),
         // 100 matches the semantic route's own validator (isInt min 1, max 100),
