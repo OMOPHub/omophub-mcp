@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-20
+
 ### Fixed
 
 - MCP clients can send `"true"` or `"false"` for `explore_concept` hierarchy and mapping options, `find_similar_concepts.include_explanations` and FHIR `coding[].user_selected`.
