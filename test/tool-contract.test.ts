@@ -5,6 +5,7 @@ import { createServer } from '../src/server.js';
 import concept from './fixtures/concept-response.json';
 import hierarchy from './fixtures/hierarchy-response.json';
 import mappings from './fixtures/mappings-response.json';
+import relationships from './fixtures/relationships-response.json';
 import search from './fixtures/search-response.json';
 import semantic from './fixtures/semantic-search-response.json';
 import similar from './fixtures/similar-response.json';
@@ -70,6 +71,15 @@ it('validates the published inventory and tool results through an SDK client', a
       });
       expect(tool.outputSchema?.type).toBe('object');
     }
+    for (const name of ['fhir_resolve', 'fhir_resolve_codeable_concept']) {
+      const tool = inventory.tools.find((entry) => entry.name === name);
+      expect(tool?.inputSchema.properties).toMatchObject({
+        include_recommendations: { description: 'Include Phoebe-recommended related concepts' },
+        include_quality: {
+          description: 'Include mapping quality signal (high/medium/low/manual_review)',
+        },
+      });
+    }
     for (const [name, args, response, post] of cases) {
       (post ? api.post : api.request).mockResolvedValueOnce(response);
       const result = await client.callTool({ name, arguments: args }).catch((error) => {
@@ -117,34 +127,118 @@ it('validates the published inventory and tool results through an SDK client', a
       expect(api.post).not.toHaveBeenCalled();
     }
 
+    const conceptPath = `/concepts/${id.concept_id}`;
+    for (const enabled of [true, false]) {
+      const flags = {
+        include_hierarchy: String(enabled),
+        include_mappings: String(!enabled),
+      };
+      api.request
+        .mockClear()
+        .mockResolvedValueOnce(concept)
+        .mockResolvedValueOnce(enabled ? hierarchy : relationships);
+      const overview = await client.callTool({
+        name: 'explore_concept',
+        arguments: { ...id, ...flags },
+      });
+      expect(overview.isError).toBeFalsy();
+      expect(api.request.mock.calls.map(([path]) => path)).toEqual([
+        conceptPath,
+        enabled ? `${conceptPath}/hierarchy` : `${conceptPath}/relationships`,
+      ]);
+
+      api.post.mockClear().mockResolvedValueOnce(similar);
+      const matches = await client.callTool({
+        name: 'find_similar_concepts',
+        arguments: { ...id, include_explanations: String(enabled) },
+      });
+      expect(matches.isError).toBeFalsy();
+      expect(api.post).toHaveBeenCalledExactlyOnceWith(
+        '/search/similar',
+        {
+          ...id,
+          algorithm: 'semantic',
+          similarity_threshold: 0.7,
+          page: 1,
+          page_size: 20,
+          include_explanations: enabled,
+        },
+        'find_similar_concepts',
+      );
+
+      api.post.mockClear().mockResolvedValueOnce({
+        success: true,
+        data: { best_match: { resolution }, alternatives: [], unresolved: [] },
+      });
+      const selected = await client.callTool({
+        name: 'fhir_resolve_codeable_concept',
+        arguments: { coding: [{ ...coding, user_selected: String(enabled) }] },
+      });
+      expect(selected.isError).toBeFalsy();
+      expect(api.post).toHaveBeenCalledExactlyOnceWith(
+        '/fhir/resolve/codeable-concept',
+        { coding: [{ ...coding, user_selected: enabled }] },
+        'fhir_resolve_codeable_concept',
+      );
+    }
+
+    api.request.mockClear();
+    api.post.mockClear();
+    for (const [name, args] of [
+      ['explore_concept', { ...id, include_hierarchy: 'yes' }],
+      ['explore_concept', { ...id, include_mappings: '0' }],
+      ['find_similar_concepts', { ...id, include_explanations: 'TRUE' }],
+      ['fhir_resolve_codeable_concept', { coding: [{ ...coding, user_selected: 'null' }] }],
+    ] as const) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(result.isError, name).toBe(true);
+    }
+    expect(api.request).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
+
     const fhirInput = {
       ...coding,
       resource_type: 'Condition',
       vocabulary_id: 'SNOMED',
       on_unmapped: 'sentinel',
     };
+    const nullFlags = { include_quality: 'null', include_recommendations: 'null' };
     const flagCases = [
+      [{}, {}],
+      [
+        { include_quality: true, include_recommendations: true },
+        { include_quality: true, include_recommendations: true },
+      ],
       [{ include_quality: 'false', include_recommendations: 'false' }, {}],
+      [nullFlags, {}],
       [{ include_quality: 'true', include_recommendations: false }, { include_quality: true }],
       [
         { include_quality: false, include_recommendations: 'true' },
         { include_recommendations: true },
       ],
     ] as const;
-    for (const [flags, expected] of flagCases) {
-      api.post.mockClear().mockResolvedValueOnce({ success: true, data: { resolution } });
-      const result = await client.callTool({
-        name: 'fhir_resolve',
-        arguments: { ...fhirInput, ...flags },
-      });
-      expect(result.isError).toBeFalsy();
-      expect(api.post).toHaveBeenCalledExactlyOnceWith(
-        '/fhir/resolve',
-        { ...fhirInput, ...expected },
-        'fhir_resolve',
-      );
+    for (const [name, path, input, data] of [
+      ['fhir_resolve', '/fhir/resolve', fhirInput, { resolution }],
+      [
+        'fhir_resolve_codeable_concept',
+        '/fhir/resolve/codeable-concept',
+        { coding: [coding] },
+        { best_match: { resolution }, alternatives: [], unresolved: [] },
+      ],
+    ] as const) {
+      for (const [flags, expected] of flagCases) {
+        api.post.mockClear().mockResolvedValueOnce({ success: true, data });
+        const result = await client.callTool({ name, arguments: { ...input, ...flags } });
+        expect(result.isError, `${name} ${JSON.stringify(flags)}`).toBeFalsy();
+        expect(api.post).toHaveBeenCalledExactlyOnceWith(path, { ...input, ...expected }, name);
+      }
+      api.post.mockClear();
+      for (const flags of [{ include_quality: 'no' }, { include_recommendations: 0 }]) {
+        const rejected = await client.callTool({ name, arguments: { ...input, ...flags } });
+        expect(rejected.isError).toBe(true);
+      }
+      expect(api.post).not.toHaveBeenCalled();
     }
-    const nullFlags = { include_quality: 'null', include_recommendations: 'null' };
     for (const [input, expected] of [
       [
         {
@@ -175,15 +269,6 @@ it('validates the published inventory and tool results through an SDK client', a
       expect(result.isError).toBeFalsy();
       expect(api.post).toHaveBeenCalledExactlyOnceWith('/fhir/resolve', expected, 'fhir_resolve');
     }
-    api.post.mockClear();
-    for (const flags of [{ include_quality: 'no' }, { include_recommendations: 0 }]) {
-      const rejected = await client.callTool({
-        name: 'fhir_resolve',
-        arguments: { ...fhirInput, ...flags },
-      });
-      expect(rejected.isError).toBe(true);
-    }
-    expect(api.post).not.toHaveBeenCalled();
 
     const mapping = inventory.tools.find((tool) => tool.name === 'map_concept');
     expect(mapping?.inputSchema.properties).toMatchObject({

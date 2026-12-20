@@ -89,6 +89,13 @@ const codingVersion = z
   .transform((value) => (value === 'null' ? undefined : value))
   .optional()
   .describe('Exact Coding.version of this source terminology within the selected release.');
+const resolutionFlags = {
+  include_recommendations: codingFlag.describe('Include Phoebe-recommended related concepts'),
+  include_quality: codingFlag.describe(
+    'Include mapping quality signal (high/medium/low/manual_review)',
+  ),
+};
+
 const fhirOutput = z.looseObject({
   success: z.boolean(),
   data: terminologyRecord.optional(),
@@ -179,10 +186,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         resource_type: codingText.describe(
           'FHIR resource type (Condition, Observation, MedicationRequest, Procedure, etc.)',
         ),
-        include_recommendations: codingFlag.describe('Include Phoebe-recommended related concepts'),
-        include_quality: codingFlag.describe(
-          'Include mapping quality signal (high/medium/low/manual_review)',
-        ),
+        ...resolutionFlags,
         resolution_mode: z
           .enum(['legacy', 'exact'])
           .optional()
@@ -254,8 +258,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
               system: z.string().max(500).trim().min(1).describe('FHIR code system URI'),
               code: z.string().max(500).trim().min(1).describe('Code value'),
               display: z.string().max(500).optional().describe('Display text'),
-              user_selected: z
-                .boolean()
+              user_selected: booleanArgument
                 .optional()
                 .describe(
                   'FHIR Coding.userSelected. Breaks ties after clinical ranking in contextual mode.',
@@ -270,8 +273,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
           .optional()
           .describe('CodeableConcept.text — semantic fallback if no coding resolves'),
         resource_type: z.string().max(500).optional().describe('FHIR resource type'),
-        include_recommendations: z.boolean().optional().default(false),
-        include_quality: z.boolean().optional().default(false),
+        ...resolutionFlags,
         resolution_mode: z
           .enum(['legacy', 'exact'])
           .optional()

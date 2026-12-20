@@ -5,6 +5,7 @@ import { resolveClient } from '../client/resolve.js';
 import type { Concept, PaginationMeta, RawHierarchyResponse } from '../client/types.js';
 import { formatErrorForMcp } from '../utils/errors.js';
 import {
+  booleanArgument,
   conceptOutput,
   containsRecordFields,
   formattedResult,
@@ -41,7 +42,7 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
       inputSchema: {
         concept_id: z.number().describe('The OMOP concept_id to explore'),
         include_hierarchy: z
-          .boolean()
+          .optional(booleanArgument)
           .default(true)
           .describe('Include ancestors and descendants. Default true.'),
         hierarchy_levels: z
@@ -51,7 +52,7 @@ export function registerExploreTools(server: McpServer, client: OmopHubClient): 
           .default(2)
           .describe('How many hierarchy levels to fetch (1-5, default 2)'),
         include_mappings: z
-          .boolean()
+          .optional(booleanArgument)
           .default(true)
           .describe('Include cross-vocabulary mappings. Default true.'),
         target_vocabularies: z

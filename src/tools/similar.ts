@@ -4,6 +4,7 @@ import type { OmopHubClient } from '../client/api.js';
 import { resolveClient } from '../client/resolve.js';
 import { formatErrorForMcp } from '../utils/errors.js';
 import {
+  booleanArgument,
   containsRecordFields,
   formattedResult,
   readOnlyTool,
@@ -125,8 +126,7 @@ export function registerSimilarTools(server: McpServer, client: OmopHubClient): 
         page: z.number().min(1).default(1).describe('Page of results (1-based, default 1)'),
         // The formatter renders `explanation`, but the API omits it unless asked,
         // so without this flag the rendering could only ever fire on a fixture.
-        include_explanations: z
-          .boolean()
+        include_explanations: booleanArgument
           .default(false)
           .describe('Include a short explanation of why each concept matched. Default false.'),
       },
