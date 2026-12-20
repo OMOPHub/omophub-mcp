@@ -645,3 +645,40 @@ it('forwards a text-only CodeableConcept and reports the resolution reason in bo
   expect(concept.content[0].text).toContain('Resolution reason: semantic_candidate');
   expect(concept.structuredContent.data.best_match).toEqual(match);
 });
+
+it('retains the IG map and advisory for administrative codings in both summaries', async () => {
+  const server = createMockServer(),
+    client = createMockClient();
+  registerFhirTools(server as never, client as never);
+  const input = { system: 'http://terminology.hl7.org/CodeSystem/admit-source', code: 'emd' };
+  const resolution = {
+    ...SNOMED_RESOLVE_RESPONSE.data.resolution,
+    vocabulary_id: 'CMS Place of Service',
+    source_concept: { concept_id: 0, vocabulary_id: '' },
+    standard_concept: {
+      concept_id: 8870,
+      concept_name: 'Emergency Room - Hospital',
+      vocabulary_id: 'CMS Place of Service',
+    },
+    concept_map_id: 'EncounterAdmitSource',
+    mapping_note: 'Check visit context',
+  };
+  const match = { input, resolution };
+  const meta = { vocab_release: '2024.2', omop_version: '20240830', fhir_id: 'omop-v20240830' };
+  for (const single of [true, false]) {
+    const response = {
+      success: true,
+      meta,
+      data: single ? match : { best_match: match, alternatives: [], unresolved: [] },
+    };
+    client.post.mockResolvedValueOnce(response);
+    const out = await server.tools.get(single ? 'fhir_resolve' : 'fhir_resolve_codeable_concept')!(
+      single ? input : { coding: [input] },
+    );
+    expect(out.structuredContent).toEqual(response);
+    expect(out.content[0].text).toContain('CMS Place of Service');
+    expect(out.content[0].text).toContain('Via IG ConceptMap: EncounterAdmitSource');
+    expect(out.content[0].text).toContain('Note: Check visit context');
+    expect(out.content[0].text).toContain('OMOP release 2024.2');
+  }
+});

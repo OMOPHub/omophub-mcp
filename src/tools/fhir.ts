@@ -107,6 +107,13 @@ function withRelease(text: string, meta: ApiResponse<unknown>['meta']): string {
   return `${text}\nOMOP release ${meta.vocab_release}${details ? ` (${details})` : ''}`;
 }
 
+function mappingDetails(res: FhirResolution): string[] {
+  const lines: string[] = [];
+  if (res.concept_map_id) lines.push(`Via IG ConceptMap: ${res.concept_map_id}`);
+  if (res.mapping_note) lines.push(`Note: ${res.mapping_note}`);
+  return lines;
+}
+
 function formatResolution(res: FhirResolution): string {
   // concept_id 0 is the OMOP "no matching concept" sentinel — surface it as
   // unmapped rather than presenting it as a successful resolution.
@@ -136,12 +143,7 @@ function formatResolution(res: FhirResolution): string {
       `Value concept: ${res.value_as_concept.concept_name} (${res.value_as_concept.concept_id}) → ${res.value_target_field ?? 'value_as_concept_id'}`,
     );
   }
-  if (res.concept_map_id) {
-    lines.push(`Via IG ConceptMap: ${res.concept_map_id}`);
-  }
-  if (res.mapping_note) {
-    lines.push(`Note: ${res.mapping_note}`);
-  }
+  lines.push(...mappingDetails(res));
   if (res.recommendations && res.recommendations.length > 0) {
     lines.push(`Recommendations (${res.recommendations.length}):`);
     for (const rec of res.recommendations.slice(0, 5)) {
@@ -326,7 +328,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
             `Alternatives: ${altCount}`;
         } else {
           text =
-            `Best match: ${best.standard_concept.concept_name} (${best.source_concept.vocabulary_id})\n` +
+            `Best match: ${best.standard_concept.concept_name} (${best.source_concept.vocabulary_id || best.vocabulary_id || best.standard_concept.vocabulary_id})\n` +
             `Target table: ${best.target_table ?? 'unknown'} | Alternatives: ${altCount}`;
         }
 
@@ -334,6 +336,7 @@ export function registerFhirTools(server: McpServer, client: OmopHubClient): voi
         if (selection)
           text += `\nSelection: ${selection.reason} (hierarchy: ${selection.hierarchy})`;
         if (best?.resolution_reason) text += `\nResolution reason: ${best.resolution_reason}`;
+        if (best) text = [text, ...mappingDetails(best)].join('\n');
         return {
           structuredContent: { ...response },
           content: [
