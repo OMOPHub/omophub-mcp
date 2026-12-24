@@ -1,17 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.OMOPHub/omophub-mcp",
-  "description": "Search, lookup, map, and navigate OMOP/OHDSI medical vocabularies via AI agents",
+  "title": "OMOPHub Medical Terminology",
+  "description": "Find and map medical codes across SNOMED CT, ICD-10-CM, LOINC and RxNorm.",
+  "websiteUrl": "https://omophub.com",
   "repository": {
     "url": "https://github.com/OMOPHub/omophub-mcp",
     "source": "github"
   },
-  "version": "1.6.3",
+  "version": "1.10.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@omophub/omophub-mcp",
-      "version": "1.6.3",
+      "version": "1.10.0",
       "transport": {
         "type": "stdio"
       },
@@ -24,6 +26,12 @@
           "name": "OMOPHUB_API_KEY"
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.omophub.com/mcp"
     }
   ]
 }

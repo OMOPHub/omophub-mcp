@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "omophub": {
+      "type": "streamable-http",
+      "url": "https://mcp.omophub.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://dashboard.omophub.com/api/auth/oauth2/authorize",
+            "tokenUrl": "https://dashboard.omophub.com/api/auth/oauth2/token",
+            "client": {
+              "mode": "cimd"
+            },
+            "baseScopes": [
+              "vocabulary:read",
+              "offline_access"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

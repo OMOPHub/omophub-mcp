@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.24/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.24",
+  "version": "0.1.0",
+  "id": "efde0031-c82f-43e6-928d-fc85f3ff0907",
+  "developer": {
+    "name": "OMOPHub",
+    "websiteUrl": "https://omophub.com",
+    "privacyUrl": "https://omophub.com/privacy-policy",
+    "termsOfUseUrl": "https://omophub.com/terms"
+  },
+  "name": {
+    "short": "OMOPHub Medical Terminology"
+  },
+  "description": {
+    "short": "Look up medical terminology by OMOP concept ID.",
+    "full": "Enter a numeric OMOP concept ID to check its name, vocabulary and medical code for terminology research. Sign in to OMOPHub to use your existing vocabulary permissions and usage limits. Use codes only. Do not enter patient information."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#000000",
+  "validDomains": [
+    "mcp.omophub.com",
+    "dashboard.omophub.com"
+  ],
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "omophub",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  }
+}

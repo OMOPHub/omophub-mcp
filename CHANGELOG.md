@@ -2,6 +2,73 @@
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-20
+
+### Fixed
+
+- MCP clients can send `"true"` or `"false"` for `explore_concept` hierarchy and mapping options, `find_similar_concepts.include_explanations` and FHIR `coding[].user_selected`.
+- `fhir_resolve_codeable_concept` now accepts `"true"` and `"false"` for `include_quality` and `include_recommendations`, matching `fhir_resolve`. Both tools treat `"null"` as omitted.
+
+### Changed
+
+- Basic search now rejects page sizes above 100 (previously 200) and pages above 10,000. The API already clamps larger requests to these limits. Hierarchy requests validate IDs, whole-number counts and a depth of 1–20 before lookup.
+- Concept lookup, exploration, mapping and search tools accept digit strings for IDs and counts. Semantic and similar searches also accept decimal threshold strings from 0 to 1. Integer fields reject fractional values before calling the API.
+- CodeableConcept summaries now include the selected IG ConceptMap ID and mapping note when available. Administrative matches show the resolved vocabulary when the source has none. Structured responses are unchanged.
+- Native Codex 0.1.3 and Claude Code now check requested FHIR vocabulary releases and source editions. Both keep failed lookups from falling back to the default release.
+- Potentially breaking change for FHIR inputs. Both resolution tools now reject codes longer than 128 characters (previously 500). System URIs can now contain up to 512 characters (previously 500). Single-coding vocabulary IDs are limited to 64 characters (previously 500). Both tools strip surrounding whitespace from codes and system URIs before checking these limits. The single-coding tool also trims `vocabulary_id`, `display`, and `resource_type`.
+- CodeableConcept inputs now accept the previously ignored FHIR field `userSelected` as an alias for `user_selected`. If both spellings are present, their values must be identical or validation fails.
+- Semantic search accepts `standard_concept="N"` and labels non-standard results.
+- Align plugin sources with OpenAI 0.1.3 and Claude 0.1.2, clarify mapping quota handling, and declare the Claude directory icon.
+
+## [1.9.0] - 2026-12-19
+
+### Added
+
+- Both FHIR tools accept `resolution_mode="exact"` to disable semantic fallback.
+- The CodeableConcept tool accepts `selection_policy="contextual"` for clinical ranking and can resolve nonblank text with an empty coding list in legacy mode.
+- Results report resolution reasons and selection evidence alongside the served vocabulary release. Existing defaults are unchanged.
+
+## [1.8.0] - 2026-12-19
+
+### Added
+
+- Both FHIR tools accept `vocab_release` and the coding's source `version`. Text and structured results report the release alias, OMOP date and FHIR instance ID.
+
+### Fixed
+
+- The tools distinguish unavailable releases and source edition mismatches from missing concepts and identify the field to correct.
+
+### Also included since 1.7.1
+
+- MCP clients receive descriptive tool titles and numeric input bounds. The registry manifest supports local installation and hosted connections.
+- The OpenAI plugin requests token renewal. Hosted discovery keeps vocabulary access separate from the authorization server’s optional offline access scope. This release also includes the Microsoft 365 Copilot pilot files.
+
+## [1.7.1] - 2026-12-12
+
+### Security
+
+- Updated `cross-spawn` to 7.1.2 to address a Windows argument injection vulnerability. [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+
+### Changed
+
+- Refreshed the MCP SDK, `jose`, and compatible transitive dependencies.
+- Upgraded TypeScript from 5 to 7, Vitest from 4 to 5, and Biome from 2.4 to 2.6. For local tests, use Node.js 22.12 or later on the 22.x line, or Node.js 24.
+- Set `types: ["node20"]` in `tsconfig.json` to replace the Node.js 25 typings with Node.js 20 typings, matching the server's minimum supported runtime.
+
+## [1.7.0] - 2026-11-24
+
+### Security and upgrade
+
+- Self-hosted HTTP in 1.6.3 could perform vocabulary reads with the operator’s configured API key when a reachable client omitted its credentials. This could consume the operator’s quota and return vocabulary data available to that account. Thanks to kta1kri for reporting the issue.
+- Both HTTP MCP paths require the caller’s bearer credential. Configure each client with its own API key, or use hosted OAuth at `/mcp`. Local stdio continues to accept `OMOPHUB_API_KEY` or `--api-key`.
+- HTTP binds to loopback by default and validates the request host and browser origin. Docker and reverse-proxy users should follow the [HTTP setup and migration instructions](README.md#quick-start) when upgrading.
+
+### Added and fixed
+
+- Hosted OAuth associates terminology reads with the connected account and app grant. The private vocabulary API enforces access and usage limits. Disconnecting an app revokes its access.
+- Clients can reinitialize after an idle MCP session expires. The server returns the MCP session-not-found response so clients can reconnect.
+- Added verified terminology searches, paginated hierarchy and mapping results, FHIR Coding input handling, and review bundles for ChatGPT, Claude and Codex. The ChatGPT bundle retains its independent directory version, 0.1.1.
+
 ## [1.6.3] - 2026-09-07
 
 ### Added
