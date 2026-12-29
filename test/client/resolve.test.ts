@@ -66,7 +66,7 @@ describe('resolveClient', () => {
           Authorization: 'Bearer service-fixture',
           'X-OMOPHub-App-Grant': 'verified-grant',
         }),
-        redirect: 'error',
+        redirect: 'manual',
       }),
     );
   });

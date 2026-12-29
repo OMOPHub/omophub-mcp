@@ -93,7 +93,9 @@ export class OmopHubClient {
           method,
           headers,
           body,
-          redirect: 'error',
+          // Inspect redirects without following them. Fetch's 'error' mode makes
+          // them indistinguishable from retryable network failures.
+          redirect: 'manual',
           signal: AbortSignal.timeout(30_000),
         });
         logger.debug('API request', {
@@ -103,6 +105,15 @@ export class OmopHubClient {
           status: response.status,
         });
         if (response.ok) return (await response.json()) as ApiResponse<T>;
+
+        if ([301, 302, 303, 307, 308].includes(response.status)) {
+          // Never expose the redirect body or Location to the caller.
+          await response.body?.cancel().catch(() => {});
+          throw new OmopHubApiError(response.status, 'API redirect blocked', path, {
+            code: 'redirect_blocked',
+            retryable: false,
+          });
+        }
 
         const error = await OmopHubApiError.fromResponse(response, path);
         if (

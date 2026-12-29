@@ -95,6 +95,16 @@ export function formatErrorForMcp(
   toolName: string,
 ): { text: string; json: string } {
   if (error instanceof OmopHubApiError) {
+    if (error.info.code === 'redirect_blocked') {
+      return {
+        text: 'OMOPHub API redirect blocked. Configure OMOPHUB_BASE_URL or --base-url to point directly to the final API endpoint.',
+        json: JSON.stringify({
+          error_code: 'REDIRECT_BLOCKED',
+          status: error.status,
+          retryable: false,
+        }),
+      };
+    }
     if (toolName === 'fhir_resolve' || toolName === 'fhir_resolve_codeable_concept') {
       const unavailable =
         (error.status === 404 && error.info.code === 'version_not_found') ||

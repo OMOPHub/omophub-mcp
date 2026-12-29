@@ -32,8 +32,8 @@ describe('OmopHubClient', () => {
     await client.post('/search/similar', { concept_id: 1 });
 
     expect(mockFetch.mock.calls).toEqual([
-      ['http://127.0.0.1:8080/v1/concepts/1', expect.objectContaining({ redirect: 'error' })],
-      ['http://127.0.0.1:8080/v1/search/similar', expect.objectContaining({ redirect: 'error' })],
+      ['http://127.0.0.1:8080/v1/concepts/1', expect.objectContaining({ redirect: 'manual' })],
+      ['http://127.0.0.1:8080/v1/search/similar', expect.objectContaining({ redirect: 'manual' })],
     ]);
   });
 
