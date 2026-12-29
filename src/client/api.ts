@@ -1,4 +1,4 @@
-import { OmopHubApiError } from '../utils/errors.js';
+import { isRedirectStatus, OmopHubApiError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { VERSION } from '../version.js';
 import type { ApiResponse } from './types.js';
@@ -70,8 +70,9 @@ export class OmopHubClient {
     toolName?: string,
     body?: string,
   ): Promise<ApiResponse<T>> {
-    if (this.grant && new URL(url).origin !== new URL(this.baseUrl).origin)
-      throw new Error('The hosted service credential is scoped to the configured API origin');
+    // Only the operator's configured API origin may receive authenticated requests.
+    if (new URL(url).origin !== new URL(this.baseUrl).origin)
+      throw new Error('Requests must stay on the configured API origin');
     const headers: Record<string, string> = {
       ...(this.grant
         ? hostedGrantHeaders(this.#apiKey, this.grant)
@@ -92,7 +93,9 @@ export class OmopHubClient {
           method,
           headers,
           body,
-          ...(this.grant && { redirect: 'error' as const }),
+          // Inspect redirects without following them. Fetch's 'error' mode makes
+          // them indistinguishable from retryable network failures.
+          redirect: 'manual',
           signal: AbortSignal.timeout(30_000),
         });
         logger.debug('API request', {
@@ -102,6 +105,15 @@ export class OmopHubClient {
           status: response.status,
         });
         if (response.ok) return (await response.json()) as ApiResponse<T>;
+
+        if (isRedirectStatus(response.status)) {
+          // Never expose the redirect body or Location to the caller.
+          await response.body?.cancel().catch(() => {});
+          throw new OmopHubApiError(response.status, 'API redirect blocked', path, {
+            code: 'redirect_blocked',
+            retryable: false,
+          });
+        }
 
         const error = await OmopHubApiError.fromResponse(response, path);
         if (

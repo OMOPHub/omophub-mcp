@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- All vocabulary API requests now stay on the configured origin and reject redirects, as hosted grant requests already did. If you use `OMOPHUB_BASE_URL` or `--base-url`, point it directly at the final API endpoint.
+
 ## [1.10.0] - 2026-12-20
 
 ### Fixed

@@ -41,6 +41,10 @@ function retryAfterSeconds(header: string | null): number | undefined {
   return Number.isFinite(date) ? Math.max(0, Math.ceil((date - Date.now()) / 1000)) : undefined;
 }
 
+export function isRedirectStatus(status: number): boolean {
+  return [301, 302, 303, 307, 308].includes(status);
+}
+
 export class OmopHubApiError extends Error {
   constructor(
     public readonly status: number,
@@ -95,6 +99,16 @@ export function formatErrorForMcp(
   toolName: string,
 ): { text: string; json: string } {
   if (error instanceof OmopHubApiError) {
+    if (isRedirectStatus(error.status) && error.info.code === 'redirect_blocked') {
+      return {
+        text: 'OMOPHub API redirect blocked. Configure OMOPHUB_BASE_URL or --base-url to point directly to the final API endpoint.',
+        json: JSON.stringify({
+          error_code: 'REDIRECT_BLOCKED',
+          status: error.status,
+          retryable: false,
+        }),
+      };
+    }
     if (toolName === 'fhir_resolve' || toolName === 'fhir_resolve_codeable_concept') {
       const unavailable =
         (error.status === 404 && error.info.code === 'version_not_found') ||
