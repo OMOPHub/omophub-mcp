@@ -15,6 +15,28 @@ describe('OmopHubClient', () => {
     vi.unstubAllEnvs();
   });
 
+  it('rejects changes to the configured API origin before sending GET or POST', async () => {
+    const client = new OmopHubClient('oh_key', 'https://api.test');
+    mockFetch.mockResolvedValue(Response.json({ success: true }));
+
+    await expect(client.request('.other.test/path')).rejects.toThrow('configured API origin');
+    await expect(client.post('.other.test/path', {})).rejects.toThrow('configured API origin');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('disables redirects for GET and POST on a custom API base', async () => {
+    const client = new OmopHubClient('oh_key', 'http://127.0.0.1:8080/v1/');
+    mockFetch.mockImplementation(async () => Response.json({ success: true }));
+
+    await client.request('/concepts/1');
+    await client.post('/search/similar', { concept_id: 1 });
+
+    expect(mockFetch.mock.calls).toEqual([
+      ['http://127.0.0.1:8080/v1/concepts/1', expect.objectContaining({ redirect: 'error' })],
+      ['http://127.0.0.1:8080/v1/search/similar', expect.objectContaining({ redirect: 'error' })],
+    ]);
+  });
+
   it('sends correct auth and user-agent headers', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,

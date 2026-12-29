@@ -70,8 +70,9 @@ export class OmopHubClient {
     toolName?: string,
     body?: string,
   ): Promise<ApiResponse<T>> {
-    if (this.grant && new URL(url).origin !== new URL(this.baseUrl).origin)
-      throw new Error('The hosted service credential is scoped to the configured API origin');
+    // Only the operator's configured API origin may receive authenticated requests.
+    if (new URL(url).origin !== new URL(this.baseUrl).origin)
+      throw new Error('Requests must stay on the configured API origin');
     const headers: Record<string, string> = {
       ...(this.grant
         ? hostedGrantHeaders(this.#apiKey, this.grant)
@@ -92,7 +93,7 @@ export class OmopHubClient {
           method,
           headers,
           body,
-          ...(this.grant && { redirect: 'error' as const }),
+          redirect: 'error',
           signal: AbortSignal.timeout(30_000),
         });
         logger.debug('API request', {

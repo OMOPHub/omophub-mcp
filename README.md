@@ -309,7 +309,7 @@ match. Read `data.best_match.resolution` for its structured fields.
 | Variable | Required | Description |
 | :--- | :---: | :--- |
 | `OMOPHUB_API_KEY` | stdio | Individual API key for local stdio. HTTP clients send their own credentials. |
-| `OMOPHUB_BASE_URL` | | Custom API base URL (default: `https://api.omophub.com/v1`) |
+| `OMOPHUB_BASE_URL` | | Direct API base URL (default: `https://api.omophub.com/v1`). The client rejects redirects. |
 | `OMOPHUB_LOG_LEVEL` | | `debug` · `info` · `warn` · `error` (default: `info`) |
 | `OMOPHUB_ANALYTICS_OPTOUT` | | Set to `true` to disable analytics headers |
 | `OMOPHUB_USER_AGENT_SUFFIX` | | Optional deployment identifier appended to `omophub-mcp/<version>` (default: none) |

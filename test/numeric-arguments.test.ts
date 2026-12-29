@@ -91,6 +91,19 @@ it('forwards numeric search arguments and preserves zero and fractional threshol
   }
 });
 
+it.each(['explore_concept', 'get_hierarchy'])(
+  '%s rejects URL and path strings before making any API request',
+  async (name) => {
+    const { api, client } = await connect();
+    for (const concept_id of ['https://example.test', '//example.test', '123/456', '123?x=1']) {
+      const result = await client.callTool({ name, arguments: { concept_id } });
+      expect(result.isError, concept_id).toBe(true);
+    }
+    expect(api.request).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
+  },
+);
+
 it('rejects invalid numbers before any API calls', async () => {
   const { api, client } = await connect();
   const id = { concept_id: concept.data.concept_id };
