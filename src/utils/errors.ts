@@ -41,6 +41,10 @@ function retryAfterSeconds(header: string | null): number | undefined {
   return Number.isFinite(date) ? Math.max(0, Math.ceil((date - Date.now()) / 1000)) : undefined;
 }
 
+export function isRedirectStatus(status: number): boolean {
+  return [301, 302, 303, 307, 308].includes(status);
+}
+
 export class OmopHubApiError extends Error {
   constructor(
     public readonly status: number,
@@ -95,7 +99,7 @@ export function formatErrorForMcp(
   toolName: string,
 ): { text: string; json: string } {
   if (error instanceof OmopHubApiError) {
-    if (error.info.code === 'redirect_blocked') {
+    if (isRedirectStatus(error.status) && error.info.code === 'redirect_blocked') {
       return {
         text: 'OMOPHub API redirect blocked. Configure OMOPHUB_BASE_URL or --base-url to point directly to the final API endpoint.',
         json: JSON.stringify({

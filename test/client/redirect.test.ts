@@ -38,7 +38,16 @@ it.each(['GET', 'POST'])(
       });
       expect(result.text).toContain('OMOPHUB_BASE_URL');
     } finally {
-      server.close();
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
     }
   },
 );
+
+it('keeps the HTTP status handling when an upstream error uses the redirect code', async () => {
+  const response = Response.json({ error: { code: 'redirect_blocked' } }, { status: 403 });
+  const error = await OmopHubApiError.fromResponse(response, '/example');
+  const result = formatErrorForMcp(error, 'get_concept');
+  expect(JSON.parse(result.json)).toEqual({ error_code: 'ACCESS_DENIED' });
+});

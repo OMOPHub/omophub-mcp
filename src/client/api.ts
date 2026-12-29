@@ -1,4 +1,4 @@
-import { OmopHubApiError } from '../utils/errors.js';
+import { isRedirectStatus, OmopHubApiError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { VERSION } from '../version.js';
 import type { ApiResponse } from './types.js';
@@ -106,7 +106,7 @@ export class OmopHubClient {
         });
         if (response.ok) return (await response.json()) as ApiResponse<T>;
 
-        if ([301, 302, 303, 307, 308].includes(response.status)) {
+        if (isRedirectStatus(response.status)) {
           // Never expose the redirect body or Location to the caller.
           await response.body?.cancel().catch(() => {});
           throw new OmopHubApiError(response.status, 'API redirect blocked', path, {
