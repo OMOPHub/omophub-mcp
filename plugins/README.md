@@ -46,7 +46,9 @@ Exact mode disables semantic fallback. A source code can still map to a differen
 
 ## Compare codings or look up a term
 
-> Resolve a FHIR Condition CodeableConcept with SNOMED CT codes 73211009 and 44054006. Use exact mode and contextual selection. Which coding was selected, why, and what hierarchy evidence was available?
+The published Claude directory uses plain-language examples because the directory rejected system URIs in code blocks. For a request with explicit fields, use the historical example above or the following SNOMED CT example.
+
+> Resolve a FHIR Condition CodeableConcept with two codings, one with system http://snomed.info/sct and code 73211009 and one with system http://snomed.info/sct and code 44054006. Use exact mode and contextual selection. Which coding was selected, why, and what hierarchy evidence was available?
 
 Contextual selection weighs the available mappings, resource type and verified hierarchy. Report the reason returned by OMOPHub. The result can include alternatives or no match.
 

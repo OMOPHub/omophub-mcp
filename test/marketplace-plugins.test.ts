@@ -56,6 +56,12 @@ it.each(['claude', 'claude-directory', 'codex', 'openai'])(
   (host) => {
     const readme = read(host, 'README.md');
     if (host === 'claude-directory') {
+      // Keep the published prose intact and verify the corresponding explicit inputs.
+      const examples = read('codex', 'README.md');
+      expect(examples).toContain(`system ${args.system} and code ${args.code}`);
+      for (const code of ['73211009', '44054006']) {
+        expect(examples).toContain(`system http://snomed.info/sct and code ${code}`);
+      }
       expect(readme).toContain('ICD-10-CM coding A05.1');
       expect(readme).toContain('ICD10CM FY2025 code descriptions');
       expect(readme).toContain('SNOMED CT codes 73211009 and 44054006');
@@ -511,7 +517,29 @@ it.each(hosts)(
     const hint = hook('UserPromptSubmit', { prompt: ordinary }).hookSpecificOutput
       .additionalContext;
     expect(hint).not.toContain('resolution_mode');
-    for (const instruction of ['Do not use exact mode.', 'Do not disable semantic fallback.']) {
+    const edition = ordinary.replace(args.version, 'Legacy edition, use exact mode');
+    const context = hook('UserPromptSubmit', { prompt: edition }).hookSpecificOutput
+      .additionalContext;
+    expect(context).not.toContain('resolution_mode');
+    expect(context).toContain('Legacy edition, use exact mode');
+    for (const instruction of [
+      'Use "exact mode".',
+      'Use “exact resolution”. Do not retry with fallback.',
+      'Use exact mode and never retry with semantic fallback.',
+      'Disable semantic fallback.',
+    ]) {
+      const result = hook('UserPromptSubmit', {
+        prompt: prompt.replace('Use exact mode.', instruction),
+      });
+      expect(result.hookSpecificOutput.additionalContext).toContain('"resolution_mode":"exact"');
+    }
+    for (const instruction of [
+      'Do not use exact mode.',
+      'Do not disable semantic fallback.',
+      'Use exact mode but allow semantic fallback.',
+      'Use exact mode. Semantic fallback is acceptable.',
+      'Use exact mode or legacy mode.',
+    ]) {
       expect(
         hook('UserPromptSubmit', { prompt: prompt.replace('Use exact mode.', instruction) }),
       ).toBe('');

@@ -33,20 +33,24 @@ export function singleCodingHint(event, { root, tool = 'fhir_resolve' } = {}) {
     return;
   if (releases.length) args.vocab_release = releases[0][1];
   if (versions.length) args.version = versions[0][1];
-  // Keep edition labels out of the mode check. Leave mixed or negated
-  // instructions to the skill instead of guessing the requested mode.
-  const instructions = prompt.replace(/["“][^"”\r\n]*["”]/g, '');
-  if (/\blegacy\b/i.test(instructions)) return;
-  if (/\b(?:exact (?:mode|resolution)|semantic fallback)\b/i.test(instructions)) {
-    if (/\b(?:not|never|avoid|don['’]t)\b/i.test(instructions)) return;
-    if (
-      !/\b(?:use exact (?:mode|resolution)|(?:without|disable|no) semantic fallback)\b/i.test(
-        instructions,
-      )
+  // Exclude the source edition, but keep instructions such as Use "exact mode".
+  const instructions = (versions.length ? prompt.replace(versions[0][0], '') : prompt)
+    .replace(/["“”`]/g, '')
+    .replace(/\s+/g, ' ');
+  // Consume only unambiguous exact requests. Leave negated instructions and
+  // any other mention of a mode or fallback policy to the shared skill.
+  if (
+    /\b(?:not|never|avoid|don['’]t) (?:(?:using |use )?exact (?:mode|resolution)|(?:disabling|disable) semantic fallback)\b/i.test(
+      instructions,
     )
-      return;
-    args.resolution_mode = 'exact';
-  }
+  )
+    return;
+  const remaining = instructions.replace(
+    /\b(?:use exact (?:mode|resolution)|(?:without|disable|no) semantic fallback|(?:do not|don['’]t|never) (?:use|allow|enable|retry with) semantic fallback)\b/gi,
+    '',
+  );
+  if (/\b(?:legacy|exact (?:mode|resolution)|semantic fallback)\b/i.test(remaining)) return;
+  if (remaining !== instructions) args.resolution_mode = 'exact';
   const resource = prompt.match(/\bFHIR\s+([A-Z][a-z][A-Za-z]*)\b/);
   if (resource && !['Coding', 'CodeableConcept'].includes(resource[1]))
     args.resource_type = resource[1];
