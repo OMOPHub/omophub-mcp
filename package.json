@@ -29,7 +29,9 @@
     "format:check": "biome format src/ test/",
     "prepublishOnly": "npm run build",
     "audit:dependencies": "npm audit --package-lock-only --include=dev --include=optional --audit-level=low",
-    "build:plugins": "python3 scripts/build-plugins.py"
+    "build:plugins": "python3 scripts/build-plugins.py",
+    "verify:plugins": "vitest run test/marketplace-plugins.test.ts test/openai-plugin.test.ts",
+    "verify:plugins:live": "npm run build:plugins && node scripts/verify-plugin-releases.mjs --live"
   },
   "keywords": [
     "mcp",
