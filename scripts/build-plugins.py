@@ -45,7 +45,7 @@ layouts = {
     # The published Claude directory source intentionally excludes local review hooks.
     "claude-directory": {
         ".claude-plugin/plugin.json": "plugins/claude/.claude-plugin/plugin.json",
-        "assets/icon.png": "plugins/assets/icon.png",
+        ".claude-plugin/icon.png": "plugins/assets/icon.png",
         ".mcp.json": "plugins/claude/mcp.json",
         "README.md": "plugins/claude/directory/README.md",
         "skills/omophub/SKILL.md": "plugins/claude/directory/SKILL.md",
@@ -97,16 +97,24 @@ with TemporaryDirectory() as temp:
         for target, source in manifests.items():
             path = bundle / target
             path.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(root / source, path)
+            if host == "claude-directory" and target == ".claude-plugin/plugin.json":
+                # Claude requires updates to retain the live icon at its implicit path.
+                manifest = json.loads((root / source).read_text(encoding="utf-8"))
+                manifest.pop("icon", None)
+                path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            else:
+                copyfile(root / source, path)
     for relative, catalog in catalogs.items():
         path = stage / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
-    with ZipFile(stage / "omophub-openai.zip", "w") as archive:
-        for name in sorted(layouts["openai"]):
-            entry = ZipInfo(name)
-            entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, (stage / "openai/omophub" / name).read_bytes(), ZIP_DEFLATED)
+    for host, filename in (("openai", "omophub-openai.zip"),
+                           ("claude-directory", "omophub-claude.zip")):
+        with ZipFile(stage / filename, "w") as archive:
+            for name in sorted(layouts[host]):
+                entry = ZipInfo(name)
+                entry.external_attr = 0o100644 << 16
+                archive.writestr(entry, (stage / host / "omophub" / name).read_bytes(), ZIP_DEFLATED)
     if out.exists():
         extras = {p.relative_to(out) for p in out.rglob("*")} - {p.relative_to(stage) for p in stage.rglob("*")}
         if extras:

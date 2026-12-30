@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Align the plugin sources with the published OpenAI 0.1.4 and Claude 0.1.3 packages. Both directory builds now produce ZIPs. Native Codex and Claude Code hooks preserve explicit exact-mode requests.
+- Verify FHIR release selectors and source editions across five releases in offline tests, with a separate opt-in check against the hosted MCP server.
+
 ## [1.10.1] - 2026-12-30
 
 ### Fixed
