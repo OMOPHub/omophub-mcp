@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-30
+
+### Fixed
+
+- Vocabulary API requests stay on the configured origin. The client rejects redirects without following them or retrying the original request. If you use `OMOPHUB_BASE_URL` or `--base-url`, point it directly at the final API endpoint.
+- HTTP session and transport logs omit the MCP session ID field.
+- Updated dependency constraints for Hono, the Hono Node.js adapter and Vite.
+
 ### Changed
 
-- All vocabulary API requests now stay on the configured origin and reject redirects, as hosted grant requests already did. If you use `OMOPHUB_BASE_URL` or `--base-url`, point it directly at the final API endpoint.
+- The standalone health listener now defaults to `127.0.0.1`. Set `HEALTH_HOST` to change its bind address. The HTTP transport continues to use `MCP_HOST`.
+- npm users upgrading from 1.9.0 also receive the 1.10.0 changes below, including stricter search and FHIR input limits. Version 1.10.0 was deployed to the hosted server only.
 
 ## [1.10.0] - 2026-12-20
 
